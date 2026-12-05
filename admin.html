@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pinboard Admin v2.1</title>
+  <style>
+    :root{font-family:Inter,system-ui,sans-serif;color:#172033;background:#f3f5f8}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}.top{background:#111827;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}.top h1{margin:0;font-size:20px}.wrap{max-width:1200px;margin:auto;padding:24px}.card{background:white;border:1px solid #dce2ea;border-radius:18px;padding:20px;box-shadow:0 8px 30px #17203310;margin-bottom:18px}.login{max-width:430px;margin:8vh auto}.field{display:grid;gap:6px;margin:12px 0}input{width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#f59e0b;color:white}.btn.alt{background:#334155}.btn.red{background:#dc2626}.btn.green{background:#059669}.btn.light{background:#e8edf4;color:#263244}.notice{padding:10px 12px;border-radius:10px;background:#fff7db;color:#7c4b00;margin:12px 0;font-size:14px}.error{background:#fee2e2;color:#991b1b}.hidden{display:none!important}.honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#fff;border:1px solid #dde3eb;border-radius:15px;padding:16px}.stat b{display:block;font-size:25px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.user,.post{border:1px solid #dce2ea;border-radius:14px;padding:14px;background:#fff}.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fde68a}.meta{font-size:12px;color:#64748b;word-break:break-all}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#e2e8f0;font-size:11px}.badge.off{background:#fee2e2;color:#991b1b}.post img{width:100%;height:130px;object-fit:cover;border-radius:10px;margin-top:8px}.post p{white-space:pre-wrap}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px}#toast{position:fixed;right:18px;bottom:18px;max-width:360px;background:#111827;color:white;padding:12px 16px;border-radius:12px;box-shadow:0 10px 35px #0004}@media(max-width:650px){.stats{grid-template-columns:1fr}.wrap{padding:14px}.top{padding:14px}}
+  </style>
+<style>.gif-stage{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:19}.gif-stage img{pointer-events:none}@media(prefers-reduced-motion:reduce){.gif-stage,#animation-preview-snow{display:none!important}}</style><style>#animation-preview-snow span{position:absolute;top:-25px;color:white;text-shadow:0 0 3px #333;animation:previewfall linear infinite}@keyframes previewfall{to{transform:translate(20px,300px)}}#gif-editor .layer{border:1px solid #cbd5e1;padding:12px;border-radius:12px;margin:8px 0}#gif-editor input[type=checkbox]{width:auto}</style></head>
+<body>
+  <header class="top"><h1>🛡️ Pinboard Admin v2.1</h1><div class="row"><span id="manager-label">Manager</span><button id="logout" class="btn light hidden">Sign out</button></div></header>
+  <main class="wrap">
+    <section id="login-card" class="card login">
+      <h2>Administrator sign in</h2>
+      <p class="notice">Access is restricted to <b>hayashirika05@gmail.com</b>.</p>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" value="hayashirika05@gmail.com" autocomplete="username"></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+      <div class="honeypot" aria-hidden="true"><label>Website<input id="admin-website" tabindex="-1" autocomplete="off"></label><label>Department<input id="admin-department" tabindex="-1" autocomplete="off"></label></div>
+      <div class="row"><button id="email-login" class="btn">Sign in</button><button id="google-login" class="btn alt">Continue with Google</button></div>
+      <p id="security-status" class="meta" aria-live="polite">Protected by stricter administrator rate limiting and bot traps.</p>
+      <p id="login-error" class="notice error hidden"></p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="card"><div class="section-title"><div><h2>Manager settings</h2><p class="meta">Signed in as <span id="admin-email"></span></p></div></div><div class="row"><input id="manager-name" aria-label="Manager name" maxlength="40" placeholder="Manager name" style="max-width:320px"><button id="save-manager" class="btn">Save Manager Name</button></div></div>
+      <section class="card"><h2>🎨 Festival & Custom Layout</h2><p class="meta">Preview and publish the same layout to all visitors.</p><div class="field"><label for="fest-theme">Theme</label><select id="fest-theme"><option value="default">Default</option><option value="christmas">🎄 Christmas</option><option value="newyear">🎆 New Year</option><option value="lunar">🧧 Lunar New Year</option><option value="valentine">💗 Valentine</option><option value="halloween">🎃 Halloween</option><option value="custom">Custom</option></select></div><div class="field"><label for="fest-title">Banner text</label><input id="fest-title" maxlength="120"></div><div class="row"><label>Background <input type="color" id="fest-bg"></label><label>Accent <input type="color" id="fest-accent"></label><label>Banner <input type="color" id="fest-header"></label></div><div class="field"><label for="fest-layout">Card layout</label><select id="fest-layout"><option value="grid">Original grid</option><option value="wide">Wide cards</option><option value="compact">Compact grid</option><option value="list">List</option></select></div><label><input type="checkbox" id="fest-snow" style="width:auto"> Animated snowfall</label><div id="gif-editor"><h3>GIF & Animation Layers</h3><p class="meta">Up to 6 layers. HTTPS GIF URL or upload GIF (combined uploads max 600 KB). Order: bottom to top.</p><div class="row"><label>Snow count <input id="snow-count" type="number" min="0" max="100" value="24"></label><label>Snow speed (×) <input id="snow-speed" type="number" min="0.25" max="4" step="0.25" value="1"></label></div><div id="gif-rows"></div><button id="gif-add" class="btn alt" type="button">+ Add GIF layer</button></div><div id="fest-preview" style="position:relative;overflow:hidden;min-height:220px;margin:14px 0;padding:24px;border-radius:14px;text-align:center"><div id="fest-preview-title" style="padding:18px;border-radius:12px;color:#172033;font-weight:bold"></div><div id="fest-preview-cards" style="display:grid;gap:8px;margin-top:12px"></div><div id="animation-preview" class="gif-stage" style="position:absolute"></div><div id="animation-preview-snow" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:20"></div></div><div class="row"><button id="fest-save" class="btn green" disabled>Publish layout</button><button id="fest-reset" class="btn light">Reset draft</button></div><p id="fest-status" class="meta" aria-live="polite">Loading cloud settings…</p></section><div class="stats"><div class="stat"><span>Profiles</span><b id="profile-count">0</b></div><div class="stat"><span>Posts</span><b id="post-count">0</b></div><div class="stat"><span>Disabled</span><b id="disabled-count">0</b></div></div>
+      <section class="card"><div class="section-title"><h2>Accounts and names</h2><button id="refresh" class="btn light">Refresh</button></div><div id="users" class="grid"></div></section>
+      <section class="card"><div class="section-title"><h2>All posts</h2><span class="meta">Delete posts individually</span></div><div id="posts" class="grid"></div></section>
+    </section>
+  </main>
+  <div id="toast" class="hidden"></div>
+
+  <script type="module">
+    import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {getFirestore,collection,doc,getDoc,getDocFromServer,setDoc,deleteDoc,getDocs,onSnapshot,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    const ADMIN='hayashirika05@gmail.com';
+    const appId='pinboard-app';
+    const app=initializeApp({apiKey:'AIzaSyDSVT1my-e0x-WKLKAiPq1WPz_q4PvMVOE',authDomain:'emostreamwebsite.firebaseapp.com',projectId:'emostreamwebsite',storageBucket:'emostreamwebsite.firebasestorage.app',messagingSenderId:'816296282273',appId:'1:816296282273:web:f52a93862a5b681cb988e0',measurementId:'G-NN77T83MZS'});
+    const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+    const postsCol=collection(db,'artifacts',appId,'public','data','pinboard_posts');
+    const profilesCol=collection(db,'artifacts',appId,'admin_profiles');
+    const moderationCol=collection(db,'artifacts',appId,'moderation');
+    let profiles=[],posts=[],disabled=new Map(),unsubs=[];
+    const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    const safeImage=s=>/^(https?:\/\/|data:image\/)/i.test(String(s||''))?s:'';
+    function toast(message,error=false){$('toast').textContent=message;$('toast').style.background=error?'#b91c1c':'#111827';$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
+    function loginError(message){$('login-error').textContent=message;$('login-error').classList.remove('hidden')}
+    const GUARD_KEY='emostream_admin_auth_guard_v1',WINDOW=30*60*1000,MAX=3,shownAt=Date.now();
+    function guardState(){try{return JSON.parse(localStorage.getItem(GUARD_KEY))||{attempts:[],lockUntil:0}}catch(_){return{attempts:[],lockUntil:0}}}
+    function saveGuard(s){localStorage.setItem(GUARD_KEY,JSON.stringify(s))}
+    function guardCheck(){const now=Date.now(),s=guardState();s.attempts=(s.attempts||[]).filter(t=>now-t<WINDOW);if($('admin-website').value||$('admin-department').value){s.lockUntil=now+60*60*1000;saveGuard(s);return'Automated activity detected. Administrator login is blocked.'}if(now-shownAt<1200)return'Please wait a moment before signing in.';if((s.lockUntil||0)>now)return`Too many attempts. Try again in ${Math.max(1,Math.ceil((s.lockUntil-now)/60000))} minute(s).`;if(s.attempts.length>=MAX){s.lockUntil=now+30*60*1000;saveGuard(s);return'Too many attempts. Administrator login is locked for 30 minutes.'}saveGuard(s);return''}
+    function guardFailure(){const now=Date.now(),s=guardState();s.attempts=(s.attempts||[]).filter(t=>now-t<WINDOW);s.attempts.push(now);if(s.attempts.length>=MAX)s.lockUntil=now+30*60*1000;saveGuard(s)}
+    function guardAllowed(){const message=guardCheck();if(message){loginError(message);$('security-status').textContent=message;return false}return true}
+    function guardSuccess(){localStorage.removeItem(GUARD_KEY);$('security-status').textContent='Administrator sign-in verified.'}
+    async function verify(user){if(!user||String(user.email||'').toLowerCase()!==ADMIN){if(user)await signOut(auth);loginError('Access denied. This account is not an administrator.');return false}return true}
+    $('email-login').onclick=async()=>{if(!guardAllowed())return;try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);guardSuccess()}catch(e){guardFailure();loginError('Unable to sign in. Check the account or wait before trying again.')}};
+    $('google-login').onclick=async()=>{if(!guardAllowed())return;try{await signInWithPopup(auth,new GoogleAuthProvider());guardSuccess()}catch(e){if(e.code!=='auth/popup-closed-by-user')guardFailure();loginError('Unable to sign in with Google. Please try again later.')}};
+    $('logout').onclick=()=>signOut(auth);
+    onAuthStateChanged(auth,async user=>{
+      unsubs.forEach(fn=>fn());unsubs=[];
+      if(!await verify(user)){$('login-card').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}
+      $('login-card').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');$('admin-email').textContent=user.email;
+      const config=await getDoc(doc(db,'artifacts',appId,'admin_config','settings'));
+      if(config.exists()){$('manager-name').value=config.data().managerName||'';$('manager-label').textContent=config.data().managerName||'Manager'}
+      subscribe();
+      subscribeFest();
+    });
+    function subscribe(){
+      unsubs.push(onSnapshot(profilesCol,s=>{profiles=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
+      unsubs.push(onSnapshot(postsCol,s=>{posts=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render()}));
+      unsubs.push(onSnapshot(moderationCol,s=>{disabled=new Map(s.docs.map(d=>[d.id,d.data()]));render()}));
+    }
+    function render(){
+      $('profile-count').textContent=profiles.length;$('post-count').textContent=posts.length;$('disabled-count').textContent=[...disabled.values()].filter(x=>x.disabled).length;
+      $('users').innerHTML=profiles.length?'':'<p class="meta">No synced profiles yet. Users appear after they sign in once.</p>';
+      profiles.forEach(u=>{const off=disabled.get(u.id)?.disabled===true,ownPosts=posts.filter(p=>p.authorId===u.id).length,el=document.createElement('article');el.className='user';el.innerHTML=`<div class="row"><img class="avatar" src="${esc(safeImage(u.avatar))}" alt=""><div><b>${esc(u.nickname||'Unnamed')}</b><div class="meta">${esc(u.email||'No email')}</div></div></div><p><span class="badge ${off?'off':''}">${off?'Disabled':'Active'}</span> <span class="badge">${ownPosts} posts</span></p><div class="row"><button class="btn ${off?'green':'red'}" data-act="toggle">${off?'Restore':'Disable'}</button><button class="btn red" data-act="posts">Delete all posts</button><button class="btn light" data-act="data">Delete profile data</button></div>`;
+        el.onclick=e=>{const a=e.target.dataset.act;if(a==='toggle')toggleUser(u,off);if(a==='posts')deleteUserPosts(u);if(a==='data')deleteProfileData(u)};$('users').appendChild(el)});
+      $('posts').innerHTML=posts.length?'':'<p class="meta">No posts.</p>';
+      posts.forEach(p=>{const images=(Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:(p.imageUrl?[p.imageUrl]:[])).slice(0,5).filter(safeImage),el=document.createElement('article');el.className='post';el.innerHTML=`<b>${esc(p.authorName||'Unknown')}</b><div class="meta">${new Date(p.createdAt||0).toLocaleString()} · ${images.length} photo${images.length===1?'':'s'}</div>${images.map((url,index)=>`<img src="${esc(url)}" alt="Photo ${index+1}" style="width:${images.length===1?'100%':'48%'};display:inline-block;margin-right:1%">`).join('')}<p>${esc(p.content||'')}</p><button class="btn red">Delete post</button>`;el.querySelector('button').onclick=()=>removePost(p);$('posts').appendChild(el)});
+    }
+    async function toggleUser(u,isOff){await setDoc(doc(moderationCol,u.id),{disabled:!isOff,updatedAt:Date.now(),by:auth.currentUser.email},{merge:true});toast(isOff?'Account restored.':'Account disabled.')}
+    async function removePost(p){if(!confirm('Delete this post?'))return;await deleteDoc(doc(postsCol,p.id));toast('Post deleted.')}
+    async function deleteUserPosts(u){const mine=posts.filter(p=>p.authorId===u.id);if(!confirm(`Delete all ${mine.length} posts by ${u.nickname||u.email}?`))return;const batch=writeBatch(db);mine.forEach(p=>batch.delete(doc(postsCol,p.id)));await batch.commit();toast('All posts for this account were deleted.')}
+    async function deleteProfileData(u){if(!confirm(`Delete saved name/avatar data for ${u.email||u.nickname}? This does not delete the Firebase Auth login.`))return;const batch=writeBatch(db);batch.delete(doc(profilesCol,u.id));batch.delete(doc(db,'artifacts',appId,'users',u.id,'profile','info'));await batch.commit();toast('Profile data deleted. Firebase Auth login remains.')}
+    $('save-manager').onclick=async()=>{const name=$('manager-name').value.trim()||'Manager';await setDoc(doc(db,'artifacts',appId,'admin_config','settings'),{managerName:name,updatedAt:Date.now()},{merge:true});$('manager-label').textContent=name;toast('Manager name saved.')};
+    $('refresh').onclick=()=>location.reload();
+const layouts={default:['#f8fafc','#f59e0b','#ffffff',''],christmas:['#123b30','#dc2626','#fff8e7','🎄 Merry Christmas!'],newyear:['#171b38','#d4a017','#fff7d6','🎆 Happy New Year!'],lunar:['#8b1725','#f5b942','#fff0d0','🧧 Happy Lunar New Year!'],valentine:['#ffe4ed','#db2777','#fff5f8','💗 Happy Valentine’s Day!'],halloween:['#251b35','#ea580c','#ffe8c7','🎃 Happy Halloween!'],custom:['#e0f2fe','#0284c7','#ffffff','Welcome!']};
+    const festRef=doc(db,'artifacts',appId,'public','data','board_settings','layout');
+    const fields=['theme','title','bg','accent','header','layout','snow'];
+
+const clamp=(v,min,max,d)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
+const gifURL=v=>typeof v==='string'&&(/^(https:\/\/[^\s]+)$/i.test(v)||/^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(v))?v:'';
+function drawLayers(host,layers){host.replaceChildren();for(const l of (Array.isArray(layers)?layers:[]).slice(0,6)){if(!l||!gifURL(l.url)||l.enabled===false)continue;const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=l.url;Object.assign(img.style,{position:'absolute',left:clamp(l.x,0,100,50)+'%',top:clamp(l.y,0,100,50)+'%',width:clamp(l.size,5,100,30)+'%',height:l.mode==='cover'?'100%':'auto',objectFit:l.mode==='cover'?'cover':'contain',transform:'translate(-50%,-50%)',opacity:clamp(l.opacity,0,100,80)/100,pointerEvents:'none',maxWidth:'none'});host.append(img);}}
+function drawSnow(host,v){host.replaceChildren();if(!v.snow)return;for(let n=0;n<clamp(v.snowCount??24,0,100,24);n++){const s=document.createElement('span');s.textContent='❄';s.style.left=(n*37%100)+'%';s.style.animationDuration=((8+n%9)/clamp(v.snowSpeed??1,.25,4,1))+'s';s.style.animationDelay=(-n%12)+'s';s.style.fontSize=(12+n%12)+'px';host.append(s);}}
+
+let layers=[];
+let festDirty=false, festSaving=false, festLoaded=false;
+function markFestDirty(){festDirty=true;if(!festSaving)$('fest-status').textContent='Unsaved draft — Publish layout to sync.';}
+$('gif-editor').addEventListener('input',markFestDirty);$('gif-editor').addEventListener('change',markFestDirty);$('gif-editor').addEventListener('click',e=>{if(e.target.closest('button'))markFestDirty();});
+fields.forEach(k=>$('fest-'+k).addEventListener('input',markFestDirty));
+function draft(){return {...Object.fromEntries(fields.map(k=>[k,k==='snow'?$('fest-'+k).checked:$('fest-'+k).value])),snowCount:Math.round(clamp($('snow-count').value,0,100,24)),snowSpeed:clamp($('snow-speed').value,.25,4,1),layers:layers.map(l=>({...l}))};}
+function editLayers(){const host=$('gif-rows');host.replaceChildren();layers.forEach((l,i)=>{const row=document.createElement('div');row.className='layer';row.innerHTML=`<b>Layer ${i+1}</b><div class="field"><label>HTTPS GIF URL<input data-k="url" type="url" placeholder="https://…"></label><label>Upload GIF<input type="file" accept="image/gif"></label><small data-info></small></div><div class="row"><label>Opacity %<input data-k="opacity" type="number" min="0" max="100"></label><label>Size %<input data-k="size" type="number" min="5" max="100"></label><label>X %<input data-k="x" type="number" min="0" max="100"></label><label>Y %<input data-k="y" type="number" min="0" max="100"></label><label>Fit <select data-k="mode"><option value="contain">Contain</option><option value="cover">Cover</option></select></label><label><input data-k="enabled" type="checkbox"> Enabled</label></div><div class="row"><button data-act="up" class="btn light">↑</button><button data-act="down" class="btn light">↓</button><button data-act="remove" class="btn red">Remove</button></div>`;row.querySelectorAll('input,select').forEach((el,j)=>{el.id='gif-layer-'+i+'-'+j;el.name=el.id;const label=el.closest('label');if(label)label.htmlFor=el.id;});row.querySelector('[data-info]').textContent=l.url.startsWith('data:')?'Uploaded GIF saved in draft':'';row.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(k==='enabled')el.checked=l.enabled!==false;else el.value=k==='url'&&l.url.startsWith('data:')?'':l[k];el.onchange=()=>{if(k==='url'){if(el.value&&!gifURL(el.value)){toast('Use an HTTPS URL.',true);return;}l.url=el.value.trim();row.querySelector('[data-info]').textContent='';}else l[k]=k==='enabled'?el.checked:el.type==='number'?clamp(el.value,Number(el.min),Number(el.max),50):el.value;preview();};});row.querySelector('[type=file]').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>600000||!/^GIF8[79]a$/.test(new TextDecoder().decode(await f.slice(0,6).arrayBuffer())))throw Error('Choose a valid GIF under 600 KB.');const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});if(!layers.includes(l))return;if(layers.reduce((n,x)=>n+(x!==l&&x.url.startsWith('data:')?x.url.length:0),url.length)>800000)throw Error('Combined GIF uploads exceed 600 KB. Use HTTPS URLs.');l.url=url;markFestDirty();editLayers();preview();}catch(err){toast(err.message,true);}};row.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(a==='remove')layers.splice(i,1);else{const j=i+(a==='up'?-1:1);if(j>=0&&j<layers.length)[layers[i],layers[j]]=[layers[j],layers[i]];}editLayers();preview();});host.append(row);});$('gif-add').disabled=layers.length>=6;}
+$('gif-add').onclick=()=>{if(layers.length<6){layers.push({url:'',opacity:80,size:30,x:50,y:50,mode:'contain',enabled:true});editLayers();preview();}};
+['snow-count','snow-speed'].forEach(id=>$(id).oninput=preview);
+
+    function preview(){const v=draft();$('fest-preview').style.background=v.bg;$('fest-preview-title').style.background=v.header;$('fest-preview-title').style.border='2px solid '+v.accent;$('fest-preview-title').textContent=v.title||'Pinboard';const c=$('fest-preview-cards');c.style.gridTemplateColumns='repeat('+({list:1,wide:2,grid:4,compact:5}[v.layout]||4)+',minmax(0,1fr))';c.replaceChildren();for(let n=0;n<5;n++){const el=document.createElement('div');el.style.cssText='background:#fff8d6;border-radius:8px;padding:12px 4px;font-size:12px';el.textContent='Pin '+(n+1);c.append(el);}drawLayers($('animation-preview'),v.layers);drawSnow($('animation-preview-snow'),v);}
+    function fill(v={}){const t=Object.hasOwn(layouts,v.theme)?v.theme:'default',b=layouts[t];$('fest-theme').value=t;['bg','accent','header'].forEach((k,n)=>$('fest-'+k).value=/^#[0-9a-f]{6}$/i.test(v[k]||'')?v[k]:b[n]);$('fest-title').value=typeof v.title==='string'?v.title:b[3];$('fest-layout').value=['grid','list','wide','compact'].includes(v.layout)?v.layout:'grid';$('fest-snow').checked=v.snow===true;$('snow-count').value=v.snowCount??24;$('snow-speed').value=v.snowSpeed??1;layers=(Array.isArray(v.layers)?v.layers:[]).slice(0,6).filter(l=>l&&typeof l.url==='string').map(l=>({url:gifURL(l.url),opacity:clamp(l.opacity,0,100,80),size:clamp(l.size,5,100,30),x:clamp(l.x,0,100,50),y:clamp(l.y,0,100,50),mode:l.mode==='cover'?'cover':'contain',enabled:l.enabled!==false}));editLayers();preview();}
+    $('fest-theme').onchange=()=>fill({layers,snowCount:$('snow-count').value,snowSpeed:$('snow-speed').value,theme:$('fest-theme').value,snow:$('fest-theme').value==='christmas',layout:$('fest-layout').value});
+    fields.filter(k=>k!=='theme').forEach(k=>$('fest-'+k).addEventListener('input',preview));
+    $('fest-reset').onclick=()=>{fill();markFestDirty();};
+    function festStatus(message,error=false){const el=$('fest-status');el.textContent=message;el.style.color=error?'#b91c1c':'#475569';}
+    function subscribeFest(){
+      festDirty=false;festLoaded=false;$('fest-save').disabled=true;
+      unsubs.push(onSnapshot(festRef,{includeMetadataChanges:true},snap=>{
+        if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+        festLoaded=true;
+        if(festSaving||festDirty)return;
+        fill(snap.exists()?snap.data():{});$('fest-save').disabled=false;
+        festStatus(snap.exists()?'Cloud layout loaded.':'No cloud layout yet. Publish to create it.');
+      },e=>{console.error('[Layout read]',e);festStatus('Cannot read layout: '+e.code+' — '+e.message,true);$('fest-save').disabled=true;}));
+    }
+    $('fest-save').onclick=async()=>{
+      if(festSaving)return;
+      const btn=$('fest-save');festSaving=true;btn.disabled=true;festStatus('Saving layout…');
+      const controls=[...document.querySelectorAll('#fest-theme,#fest-title,#fest-bg,#fest-accent,#fest-header,#fest-layout,#fest-snow,#gif-editor input,#gif-editor select,#gif-editor button,#fest-reset')];
+      const oldDisabled=controls.map(el=>el.disabled);controls.forEach(el=>el.disabled=true);
+      try{
+        const user=auth.currentUser;
+        if(!user||user.email?.toLowerCase()!==ADMIN)throw Error('Sign in with the designated administrator account.');
+        const token=await user.getIdTokenResult(true);
+        if(token.claims.email!==ADMIN||token.claims.email_verified!==true)throw Error('Administrator email is not verified in Firebase. Verify email or sign in with Google, then retry.');
+        const data={...draft(),updatedAt:Date.now()};
+        data.layers=data.layers.map(l=>({url:gifURL(l.url),opacity:clamp(l.opacity,0,100,80),size:clamp(l.size,5,100,30),x:clamp(l.x,0,100,50),y:clamp(l.y,0,100,50),mode:l.mode==='cover'?'cover':'contain',enabled:l.enabled!==false}));
+        if(new TextEncoder().encode(JSON.stringify(data)).length>900000)throw Error('Layout too large; use HTTPS GIF URLs.');
+        if(auth.currentUser?.uid!==user.uid)throw Error('Login changed. Sign in again.');
+        await setDoc(festRef,data);
+        const saved=await getDocFromServer(festRef);
+        if(!saved.exists()||saved.data().updatedAt!==data.updatedAt)throw Error('Cloud confirmation differs; another administrator may have published. Retry.');
+        festDirty=false;festStatus('Published successfully. Cloud confirmed.');toast('Layout published.');
+      }catch(e){festDirty=true;console.error('[Layout publish]',{path:festRef.path,code:e.code||'local-error',message:e.message},e);festStatus('Publish failed: '+(e.code||'local-error')+' — '+e.message,true);toast('Layout not saved: '+(e.code||e.message),true);}
+      finally{festSaving=false;controls.forEach((el,i)=>el.disabled=oldDisabled[i]);btn.disabled=!festLoaded;}
+    };
+    fill();
+
+  </script>
+</body>
+</html>
