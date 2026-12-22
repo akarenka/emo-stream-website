@@ -1,0 +1,119 @@
+// Fantasy Chat private membership. Keep existing chat helpers and non-chat rules.
+// Replace the existing public messages match, then add the group helpers and match.
+match /artifacts/fantasy-chat/public/data/messages/{messageId} {
+  allow get, list: if chatSignedIn()
+    && resource.data.channel in ['say','yell','trade','emote','system','raid'];
+  allow create: if chatSignedIn() && chatCanSpeak() && chatMessageValid()
+    && (
+      (request.resource.data.kind == 'message'
+        && request.resource.data.channel in ['say','yell','trade','emote'])
+      || (request.resource.data.kind == 'roll' && request.resource.data.channel == 'system')
+      || (chatAdmin() && request.resource.data.kind == 'announcement' && request.resource.data.channel == 'raid')
+    );
+  allow update: if false;
+  allow delete: if chatAdmin() || (chatSignedIn() && resource.data.authorUid == request.auth.uid);
+}
+
+function chatGroupPath(groupId) {
+  return /databases/$(database)/documents/artifacts/fantasy-chat/public/data/groups/$(groupId);
+}
+function chatGroupMember(groupId) {
+  return chatSignedIn() && exists(chatGroupPath(groupId))
+    && request.auth.uid in get(chatGroupPath(groupId)).data.memberUids;
+}
+function chatGroupOwner(groupId) {
+  return chatGroupMember(groupId)
+    && get(chatGroupPath(groupId)).data.ownerUid == request.auth.uid;
+}
+function chatGroupValid() {
+  let d = request.resource.data;
+  return d.keys().hasAll(['name','kind','ownerUid','memberUids','memberNames','createdAt'])
+    && d.keys().hasOnly(['name','kind','ownerUid','memberUids','memberNames','createdAt'])
+    && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+    && d.kind in ['guild','party']
+    && d.ownerUid is string
+    && d.memberUids is list && d.memberUids.size() >= 1
+    && d.memberUids.size() <= (d.kind == 'guild' ? 100 : 20)
+    && d.memberUids.toSet().size() == d.memberUids.size()
+    && d.ownerUid in d.memberUids
+    && d.memberNames is map
+    && d.memberNames.keys().hasAll(d.memberUids)
+    && d.memberNames.keys().hasOnly(d.memberUids)
+    && d.createdAt is timestamp;
+}
+function chatGroupSelfLeave() {
+  let d = request.resource.data;
+  let old = resource.data;
+  return request.auth.uid != old.ownerUid
+    && request.auth.uid in old.memberUids
+    && !(request.auth.uid in d.memberUids)
+    && d.memberUids.size() == old.memberUids.size() - 1
+    && d.memberUids.toSet().hasOnly(old.memberUids)
+    && d.memberNames.diff(old.memberNames).affectedKeys().hasOnly([request.auth.uid])
+    && d.diff(old).affectedKeys().hasOnly(['memberUids','memberNames']);
+}
+function chatGroupOwnerUpdate(groupId) {
+  let d = request.resource.data;
+  let old = resource.data;
+  let addedUid = d.memberUids[d.memberUids.size() - 1];
+  let application = /databases/$(database)/documents/artifacts/fantasy-chat/public/data/groups/$(groupId)/join_requests/$(addedUid);
+  return request.auth.uid == old.ownerUid
+    && d.diff(old).affectedKeys().hasOnly(['memberUids','memberNames'])
+    && d.memberNames.diff(old.memberNames).changedKeys().size() == 0
+    && (
+      // Approvals must consume one existing application in the same transaction.
+      (d.memberUids.size() == old.memberUids.size() + 1
+        && d.memberUids.toSet().hasAll(old.memberUids)
+        && !(addedUid in old.memberUids)
+        && exists(application) && !existsAfter(application)
+        && d.memberNames[addedUid] == get(application).data.player)
+      // One member may be removed at a time; the owner must remain.
+      || (d.memberUids.size() == old.memberUids.size() - 1
+        && d.memberUids.toSet().hasOnly(old.memberUids))
+    );
+}
+match /artifacts/fantasy-chat/public/data/groups/{groupId} {
+  // Queries must constrain memberUids with array-contains: request.auth.uid.
+  allow get, list: if chatSignedIn() && request.auth.uid in resource.data.memberUids;
+  allow create: if chatSignedIn() && chatGroupValid()
+    && groupId.matches('^[A-Za-z0-9]{20}$')
+    && request.resource.data.ownerUid == request.auth.uid
+    && request.resource.data.memberUids == [request.auth.uid]
+    && request.resource.data.memberNames[request.auth.uid] is string
+    && request.resource.data.memberNames[request.auth.uid].size() > 0
+    && request.resource.data.memberNames[request.auth.uid].size() <= 40
+    && request.resource.data.createdAt == request.time;
+  allow update: if chatSignedIn() && chatGroupValid()
+    && request.resource.data.ownerUid == resource.data.ownerUid
+    && request.resource.data.kind == resource.data.kind
+    && request.resource.data.createdAt == resource.data.createdAt
+    && (
+      chatGroupOwnerUpdate(groupId) || chatGroupSelfLeave()
+    );
+  allow delete: if false;
+
+  match /join_requests/{uid} {
+    allow get: if chatSignedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
+    allow list: if chatGroupOwner(groupId);
+    allow create: if chatSignedIn() && request.auth.uid == uid
+      && exists(chatGroupPath(groupId)) && !chatGroupMember(groupId)
+      && request.resource.data.keys().hasAll(['uid','player','createdAt'])
+      && request.resource.data.keys().hasOnly(['uid','player','createdAt'])
+      && request.resource.data.uid == uid
+      && request.resource.data.player is string
+      && request.resource.data.player.size() > 0 && request.resource.data.player.size() <= 40
+      && request.resource.data.createdAt == request.time;
+    allow update: if false;
+    allow delete: if chatSignedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
+  }
+  match /messages/{messageId} {
+    // Admins are not exempt from membership requirements.
+    allow get, list: if chatGroupMember(groupId);
+    allow create: if chatGroupMember(groupId) && chatCanSpeak() && chatMessageValid()
+      && request.resource.data.channel == get(chatGroupPath(groupId)).data.kind
+      && request.resource.data.kind in ['message','roll','emote'];
+    allow update: if false;
+    allow delete: if chatGroupMember(groupId)
+      && (chatGroupOwner(groupId) || resource.data.authorUid == request.auth.uid);
+  }
+}
