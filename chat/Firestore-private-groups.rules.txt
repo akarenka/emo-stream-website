@@ -1,9 +1,9 @@
 // Fantasy Chat private membership. Keep existing chat helpers and non-chat rules.
 // Replace the existing public messages match, then add the group helpers and match.
 match /artifacts/fantasy-chat/public/data/messages/{messageId} {
-  allow get, list: if chatSignedIn()
+  allow get, list: if signedIn()
     && resource.data.channel in ['say','yell','trade','emote','system','raid'];
-  allow create: if chatSignedIn() && chatCanSpeak() && chatMessageValid()
+  allow create: if signedIn() && chatCanSpeak() && chatMessageValid()
     && (
       (request.resource.data.kind == 'message'
         && request.resource.data.channel in ['say','yell','trade','emote'])
@@ -11,14 +11,14 @@ match /artifacts/fantasy-chat/public/data/messages/{messageId} {
       || (chatAdmin() && request.resource.data.kind == 'announcement' && request.resource.data.channel == 'raid')
     );
   allow update: if false;
-  allow delete: if chatAdmin() || (chatSignedIn() && resource.data.authorUid == request.auth.uid);
+  allow delete: if chatAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
 }
 
 function chatGroupPath(groupId) {
   return /databases/$(database)/documents/artifacts/fantasy-chat/public/data/groups/$(groupId);
 }
 function chatGroupMember(groupId) {
-  return chatSignedIn() && exists(chatGroupPath(groupId))
+  return signedIn() && exists(chatGroupPath(groupId))
     && request.auth.uid in get(chatGroupPath(groupId)).data.memberUids;
 }
 function chatGroupOwner(groupId) {
@@ -74,8 +74,8 @@ function chatGroupOwnerUpdate(groupId) {
 }
 match /artifacts/fantasy-chat/public/data/groups/{groupId} {
   // Queries must constrain memberUids with array-contains: request.auth.uid.
-  allow get, list: if chatSignedIn() && request.auth.uid in resource.data.memberUids;
-  allow create: if chatSignedIn() && chatGroupValid()
+  allow get, list: if signedIn() && request.auth.uid in resource.data.memberUids;
+  allow create: if signedIn() && chatGroupValid()
     && groupId.matches('^[A-Za-z0-9]{20}$')
     && request.resource.data.ownerUid == request.auth.uid
     && request.resource.data.memberUids == [request.auth.uid]
@@ -83,7 +83,7 @@ match /artifacts/fantasy-chat/public/data/groups/{groupId} {
     && request.resource.data.memberNames[request.auth.uid].size() > 0
     && request.resource.data.memberNames[request.auth.uid].size() <= 40
     && request.resource.data.createdAt == request.time;
-  allow update: if chatSignedIn() && chatGroupValid()
+  allow update: if signedIn() && chatGroupValid()
     && request.resource.data.ownerUid == resource.data.ownerUid
     && request.resource.data.kind == resource.data.kind
     && request.resource.data.createdAt == resource.data.createdAt
@@ -93,9 +93,9 @@ match /artifacts/fantasy-chat/public/data/groups/{groupId} {
   allow delete: if false;
 
   match /join_requests/{uid} {
-    allow get: if chatSignedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
+    allow get: if signedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
     allow list: if chatGroupOwner(groupId);
-    allow create: if chatSignedIn() && request.auth.uid == uid
+    allow create: if signedIn() && request.auth.uid == uid
       && exists(chatGroupPath(groupId)) && !chatGroupMember(groupId)
       && request.resource.data.keys().hasAll(['uid','player','createdAt'])
       && request.resource.data.keys().hasOnly(['uid','player','createdAt'])
@@ -104,7 +104,7 @@ match /artifacts/fantasy-chat/public/data/groups/{groupId} {
       && request.resource.data.player.size() > 0 && request.resource.data.player.size() <= 40
       && request.resource.data.createdAt == request.time;
     allow update: if false;
-    allow delete: if chatSignedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
+    allow delete: if signedIn() && (request.auth.uid == uid || chatGroupOwner(groupId));
   }
   match /messages/{messageId} {
     // Admins are not exempt from membership requirements.
