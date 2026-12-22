@@ -1,1219 +1,1976 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Message & Photo Pinboard</title>
-  
-  <!-- Tailwind CSS CDN -->
+  <title>Fantasy Chat — 奇幻聊天室</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f0f9ff',
-              100: '#e0f2fe',
-              500: '#0284c7',
-              600: '#0284c7',
-              700: '#0369a1',
-            },
-            pin: {
-              yellow: '#fef08a',
-              green: '#bbf7d0',
-              blue: '#bae6fd',
-              pink: '#fbcfe8',
-              purple: '#e9d5ff',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            handwriting: ['Caveat', 'cursive', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Google Fonts & FontAwesome Icons -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-
   <style>
-    /* Custom scrollbar styling */
-    ::-webkit-scrollbar {
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #090c12;
+      color: #ffffff;
+    }
+
+    .wow-text {
+      text-shadow: 1px 1px 1px #000000, 0 0 2px #000000;
+      line-height: 1.5;
+    }
+
+    .azeroth-bg {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(64, 199, 235, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(255, 128, 0, 0.15), transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(30, 58, 45, 0.35), transparent 55%),
+        linear-gradient(155deg, #0b111d 0%, #141925 48%, #0a0d13 100%);
+    }
+
+    .wow-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
+    .wow-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.35);
     }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(156, 163, 175, 0.4);
+    .wow-scroll::-webkit-scrollbar-thumb {
+      background: rgba(199, 156, 110, 0.55);
       border-radius: 9999px;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(156, 163, 175, 0.7);
+    .wow-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 209, 0, 0.85);
     }
 
-    /* Board cork background texture effect */
-    .bg-board-pattern {
-      background-color: #f8fafc;
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .dark .bg-board-pattern {
-      background-color: #0f172a;
-      background-image: radial-gradient(#334155 1px, transparent 1px);
-      background-size: 24px 24px;
+    .wow-frame {
+      border: 1px solid rgba(199, 156, 110, 0.58);
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.92),
+        inset 0 0 0 1px rgba(255, 215, 130, 0.12),
+        0 10px 28px rgba(0, 0, 0, 0.72);
     }
 
-    /* Card hover rotations */
-    .pin-card {
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    .wow-tab {
+      background: rgba(16, 16, 22, 0.85);
+      border: 1px solid rgba(150, 125, 80, 0.42);
+      border-bottom: none;
+      color: #b8b8b8;
+      transition: all 0.15s ease;
     }
-    .pin-card:hover {
-      transform: translateY(-4px) scale(1.01);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    .wow-tab:hover {
+      color: #ffd100;
+      background: rgba(42, 33, 18, 0.92);
+    }
+    .wow-tab.active {
+      background: rgba(0, 0, 0, 0.88);
+      color: #ffd100;
+      border-color: rgba(255, 209, 0, 0.85);
+      box-shadow: 0 -2px 10px rgba(255, 209, 0, 0.22), inset 0 1px 0 rgba(255, 230, 130, 0.35);
     }
 
-    /* Handwriting font class */
-    .font-handwriting {
-      font-family: 'Caveat', cursive, sans-serif;
+    .wow-tooltip {
+      background: rgba(8, 12, 22, 0.97);
+      border: 1px solid #9ca3af;
+      box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0, 0, 0, 0.9);
+      z-index: 80;
+    }
+
+    .wow-btn {
+      background: linear-gradient(180deg, rgba(44, 35, 22, 0.92) 0%, rgba(18, 16, 14, 0.94) 100%);
+      border: 1px solid rgba(199, 156, 110, 0.52);
+      color: #ead8ae;
+      transition: all 0.14s ease;
+    }
+    .wow-btn:hover {
+      background: linear-gradient(180deg, rgba(72, 54, 28, 0.96) 0%, rgba(30, 24, 16, 0.96) 100%);
+      border-color: #ffd100;
+      color: #ffd100;
+      box-shadow: 0 0 8px rgba(255, 209, 0, 0.28);
+    }
+    .wow-btn:active {
+      transform: scale(0.97);
+    }
+
+    .wow-btn-primary {
+      background: linear-gradient(180deg, rgba(168, 112, 24, 0.95) 0%, rgba(92, 54, 10, 0.95) 100%);
+      border: 1px solid #ffd100;
+      color: #fff6d6;
+      box-shadow: 0 0 12px rgba(255, 196, 0, 0.25);
+    }
+    .wow-btn-primary:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 16px rgba(255, 209, 0, 0.45);
+    }
+
+    .item-link {
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .item-link:hover {
+      text-decoration: underline;
+      filter: brightness(1.22);
+    }
+
+    /* Account controls: header corner panel, never a full-page overlay. */
+    .corner-login {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 14px;
+      width: min(336px, calc(100vw - 28px));
+      max-height: min(76vh, 540px);
+      z-index: 100;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.55);
+    }
+    .corner-login[hidden] { display: none !important; }
+    .corner-login-card {
+      background: linear-gradient(155deg,#161a23,#090c12);
+      padding: 13px 15px 16px;
+      box-sizing: border-box;
+    }
+    .corner-login-actions { display: flex; justify-content: flex-end; margin-bottom: 3px; }
+    .corner-close { width: 26px; height: 26px; font-size: 18px; line-height: 1; cursor: pointer; }
+    .corner-login-card input { box-sizing: border-box; width: 100%; }
+    .corner-login-card > .space-y-2 { margin-top: 12px; }
+    #headerActions { margin-left: auto; justify-content: flex-end; }
+    #switchAccountBtn { white-space: nowrap; }
+    #examplePreviewBtn[hidden], #retryCloudBtn[hidden] { display:none !important; }
+    #cloudStatus { max-width: min(460px, 90vw); overflow-wrap: anywhere; }
+    #examplePreviewBtn[aria-pressed="true"] { border-color:#ffd100; color:#ffd100; }
+
+    @media (max-width: 640px) {
+      .corner-login { right: 10px; width: min(336px,calc(100vw - 20px)); max-height: 66vh; }
+      .corner-login-card { padding: 10px 12px 13px; }
     }
   </style>
-<style>
-html[data-festive] body.bg-board-pattern{background-color:var(--fest-bg);background-image:linear-gradient(135deg,#ffffff12,transparent),radial-gradient(#ffffff35 1px,transparent 1px);background-size:auto,24px 24px;background-attachment:fixed}
-html[data-festive] body>header{background:var(--fest-header);border-bottom:3px solid var(--fest-accent)}
-html[data-festive] #open-add-modal-btn,html[data-festive] .filter-tab-btn.active{background:var(--fest-accent);color:white}
-#fest-banner{margin:16px auto 0;width:calc(100% - 32px);max-width:1248px;padding:24px;text-align:center;border-radius:20px;background:var(--fest-header);border:2px solid var(--fest-accent);color:#172033;font-size:clamp(20px,4vw,38px);font-weight:700;overflow-wrap:anywhere}
-.dark #fest-banner{color:#172033}.dark[data-festive] body>header{background:#172033}
-#fest-snow{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}#fest-snow span{position:absolute;top:-30px;color:white;text-shadow:0 0 4px #64748b;animation:festfall linear infinite}@keyframes festfall{to{transform:translate(35px,110vh)}}@media(prefers-reduced-motion:reduce){#fest-snow{display:none}}
-#pinboard-grid[data-layout=list]{grid-template-columns:minmax(0,1fr)}@media(min-width:640px){#pinboard-grid[data-layout=wide]{grid-template-columns:repeat(2,minmax(0,1fr))}#pinboard-grid[data-layout=compact]{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1024px){#pinboard-grid[data-layout=compact]{grid-template-columns:repeat(5,minmax(0,1fr))}}
-</style>
-<style>.gif-stage{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:19}.gif-stage img{pointer-events:none}@media(prefers-reduced-motion:reduce){.gif-stage,#animation-preview-snow{display:none!important}}</style></head>
+</head>
+<body class="azeroth-bg min-h-screen w-full flex flex-col relative">
+  <!-- Top HUD Header -->
+  <header class="relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-amber-500/25 bg-black/45 backdrop-blur-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full border-2 border-amber-500/85 bg-gradient-to-br from-amber-700/75 to-black flex items-center justify-center shadow-lg">
+        <span class="text-amber-300 font-bold text-sm wow-text">F</span>
+      </div>
+      <div>
+        <h1 class="text-amber-300 font-bold text-sm sm:text-base tracking-wide wow-text">Fantasy Chat — 奇幻聊天室</h1>
+        <p class="text-xs text-slate-300/85 wow-text">奇幻主城・貿易區 | 支援 10 大職業色、傳說物品提示、/w 管理者限制與管理員房間</p>
+      </div>
+    </div>
 
-<body class="bg-board-pattern text-slate-800 dark:text-slate-100 min-h-full flex flex-col font-sans transition-colors duration-200">
-
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      
-      <!-- Brand Logo -->
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
-          <i class="fa-solid fa-thumbtack text-lg -rotate-45"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg leading-none tracking-tight bg-gradient-to-r from-amber-600 to-rose-600 dark:from-amber-400 dark:to-rose-400 bg-clip-text text-transparent">
-            Pinboard
-          </h1>
-          <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Live Messages & Photos</p>
-        </div>
+    <div id="headerActions" class="flex flex-wrap items-center gap-2 relative">
+      <!-- Logged-in Account & Role Indicator -->
+      <span id="cloudStatus" role="status" aria-live="polite" class="text-xs text-slate-200">未登入 · 預覽</span><div id="accountBadge" class="flex items-center gap-2 px-2.5 py-1 rounded wow-frame bg-black/80 text-xs">
+        <span id="accountRolePill" class="px-1.5 py-0.5 rounded font-bold bg-amber-950/90 border border-amber-500/60 text-amber-300">未登入</span>
+        <span id="accountEmailText" class="text-slate-200 max-w-[160px] truncate">—</span>
       </div>
 
-      <!-- Search Bar -->
-      <div class="hidden sm:flex flex-1 max-w-md relative">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-        <input type="text" id="search-input" placeholder="Search notes, tags, or names..." class="w-full pl-9 pr-4 py-1.5 text-xs rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition">
-      </div>
-
-      <!-- Header Action Controls -->
-      <div class="flex items-center gap-2">
-        <!-- Fantasy Chat: separate child page; existing board remains untouched. -->
-        <a id="fantasy-chat-link" href="./chat/index.html"
-          class="shrink-0 px-2.5 sm:px-3.5 py-1.5 rounded-full border border-amber-500/60 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
-          title="Fantasy Chat 聊天室" aria-label="開啟 Fantasy Chat 聊天室">
-          <i class="fa-solid fa-comments" aria-hidden="true"></i>
-          <span class="hidden sm:inline">Chat</span>
-        </a>
-        <!-- New Pin Button -->
-        <button id="open-add-modal-btn" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white text-xs font-semibold shadow-md shadow-amber-500/20 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-plus text-xs"></i>
-          <span class="hidden xs:inline">New Pin</span>
+      <button id="headerAutoDemoBtn" class="wow-btn-primary px-3 py-1.5 rounded text-xs sm:text-sm font-bold cursor-pointer wow-text">
+        ▶ 一鍵執行全部功能展示
+      </button>
+      <div class="relative">
+        <button id="settingsBtn" class="wow-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold cursor-pointer wow-text">
+          ⚙ 設定
         </button>
-
-        <!-- Dark Mode Toggle -->
-        <button id="theme-toggle-btn" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          <i class="fa-solid fa-moon dark:hidden text-xs"></i>
-          <i class="fa-solid fa-sun hidden dark:block text-xs text-amber-400"></i>
-        </button>
-
-        <!-- User Profile / Auth State Button -->
-        <div id="user-menu-container" class="relative">
-          <button id="auth-profile-trigger" class="flex items-center gap-2 p-1 pl-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-            <span id="header-user-name" class="text-xs font-medium max-w-[90px] truncate text-slate-700 dark:text-slate-200">Guest</span>
-            <img id="header-user-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=Guest" alt="User Avatar" class="w-7 h-7 rounded-full object-cover border border-amber-500/50 bg-amber-100 dark:bg-slate-700" />
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-<div id="fest-banner" hidden></div><div id="gif-stage" class="gif-stage" aria-hidden="true"></div><div id="fest-snow" aria-hidden="true"></div>
-
-  <!-- Filter Toolbar -->
-  <section class="max-w-7xl mx-auto px-4 pt-4 pb-2 w-full flex flex-wrap items-center justify-between gap-3 text-xs">
-    
-    <!-- Filter Category Tabs -->
-    <div class="flex items-center gap-1 bg-white/70 dark:bg-slate-800/70 p-1 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-sm backdrop-blur-sm">
-      <button data-filter="all" class="filter-tab-btn active px-3 py-1 rounded-xl font-medium transition bg-amber-500 text-white shadow-xs">All</button>
-      <button data-filter="photo" class="filter-tab-btn px-3 py-1 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">Photos</button>
-      <button data-filter="note" class="filter-tab-btn px-3 py-1 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">Notes</button>
-      <button data-filter="starred" class="filter-tab-btn px-3 py-1 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition flex items-center gap-1">
-        <i class="fa-solid fa-star text-amber-400"></i> Starred
-      </button>
-    </div>
-
-    <!-- Color Palette Filter -->
-    <div class="flex items-center gap-1.5 overflow-x-auto py-1">
-      <span class="text-[11px] text-slate-400 font-medium mr-1 hidden sm:inline">Color:</span>
-      <button data-color-filter="all" class="color-filter-btn border-2 border-amber-500 w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-600 flex items-center justify-center text-[8px] text-white" title="All colors"><i class="fa-solid fa-check"></i></button>
-      <button data-color-filter="yellow" class="color-filter-btn w-5 h-5 rounded-full bg-amber-200 hover:scale-110 transition" title="Yellow"></button>
-      <button data-color-filter="green" class="color-filter-btn w-5 h-5 rounded-full bg-emerald-200 hover:scale-110 transition" title="Green"></button>
-      <button data-color-filter="blue" class="color-filter-btn w-5 h-5 rounded-full bg-sky-200 hover:scale-110 transition" title="Blue"></button>
-      <button data-color-filter="pink" class="color-filter-btn w-5 h-5 rounded-full bg-pink-200 hover:scale-110 transition" title="Pink"></button>
-      <button data-color-filter="purple" class="color-filter-btn w-5 h-5 rounded-full bg-purple-200 hover:scale-110 transition" title="Purple"></button>
-    </div>
-  </section>
-
-  <!-- Mobile Search Input -->
-  <div class="px-4 pb-2 sm:hidden">
-    <div class="relative w-full">
-      <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-      <input type="text" id="mobile-search-input" placeholder="Search notes..." class="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none">
-    </div>
-  </div>
-
-  <!-- Main Board Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4">
-    <!-- Grid of Pins -->
-    <div id="pinboard-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-start">
-      <!-- Loading Skeleton -->
-      <div class="animate-pulse bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 h-48 flex flex-col justify-between">
-        <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4 mb-2"></div>
-        <div class="h-16 bg-slate-100 dark:bg-slate-700/50 rounded w-full"></div>
-        <div class="flex justify-between items-center mt-4">
-          <div class="h-6 w-6 rounded-full bg-slate-200 dark:bg-slate-700"></div>
-          <div class="h-4 w-12 bg-slate-200 dark:bg-slate-700 rounded"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Empty State View -->
-    <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center">
-      <div class="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-500 flex items-center justify-center mb-4 text-2xl">
-        <i class="fa-solid fa-map-pin"></i>
-      </div>
-      <h3 class="text-base font-semibold text-slate-700 dark:text-slate-200">No pins found</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs">Be the first to pin a message or photo to this digital board!</p>
-      <button id="empty-add-btn" class="mt-4 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-medium shadow-md transition">
-        Create a Pin
-      </button>
-    </div>
-  </main>
-
-  <!-- ADD PIN MODAL -->
-  <div id="add-post-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl max-w-md w-full p-6 relative border border-slate-100 dark:border-slate-700 transform transition-all my-8">
-      
-      <!-- Close Modal -->
-      <button id="close-add-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 w-8 h-8 rounded-full flex items-center justify-center">
-        <i class="fa-solid fa-xmark text-base"></i>
-      </button>
-
-      <div class="flex items-center gap-2 mb-4">
-        <span class="w-3 h-3 rounded-full bg-amber-500"></span>
-        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Pin a New Note / Photo</h2>
-      </div>
-
-      <form id="add-post-form" class="space-y-4">
-        
-        <!-- Post Content Textarea -->
-        <div>
-          <label for="post-content" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Message</label>
-          <textarea id="post-content" rows="3" required placeholder="Write your message or caption here..." class="w-full px-3.5 py-2.5 text-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 transition resize-none"></textarea>
-        </div>
-
-        <!-- Sticky Note Color Selector -->
-        <div>
-          <div class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Sticky Color</div>
-          <div class="flex items-center gap-3">
-            <label class="cursor-pointer">
-              <input type="radio" name="card-color" value="yellow" checked class="peer sr-only" />
-              <span class="w-7 h-7 rounded-full bg-amber-200 block border-2 border-transparent peer-checked:border-amber-600 peer-checked:scale-110 transition shadow-xs"></span>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="card-color" value="green" class="peer sr-only" />
-              <span class="w-7 h-7 rounded-full bg-emerald-200 block border-2 border-transparent peer-checked:border-emerald-600 peer-checked:scale-110 transition shadow-xs"></span>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="card-color" value="blue" class="peer sr-only" />
-              <span class="w-7 h-7 rounded-full bg-sky-200 block border-2 border-transparent peer-checked:border-sky-600 peer-checked:scale-110 transition shadow-xs"></span>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="card-color" value="pink" class="peer sr-only" />
-              <span class="w-7 h-7 rounded-full bg-pink-200 block border-2 border-transparent peer-checked:border-pink-600 peer-checked:scale-110 transition shadow-xs"></span>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="card-color" value="purple" class="peer sr-only" />
-              <span class="w-7 h-7 rounded-full bg-purple-200 block border-2 border-transparent peer-checked:border-purple-600 peer-checked:scale-110 transition shadow-xs"></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Photo Attachment Section (File, Camera, or Web URL) -->
-        <div>
-          <div class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Add Photos (Optional, 1–5)</div>
-          
-          <!-- Image Input Type Tabs -->
-          <div class="flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 mb-2 text-xs">
-            <button type="button" id="photo-tab-file" class="flex-1 py-1.5 font-medium rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-xs transition flex items-center justify-center gap-1">
-              <i class="fa-solid fa-camera"></i> Device / Camera
-            </button>
-            <button type="button" id="photo-tab-url" class="flex-1 py-1.5 font-medium rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 transition flex items-center justify-center gap-1">
-              <i class="fa-solid fa-link"></i> Image Web Link
-            </button>
-          </div>
-
-          <!-- File Upload Input (Handles smartphone camera capture & desktop upload) -->
-          <div id="file-upload-container" class="space-y-2">
-            <label for="post-file-input" class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-amber-500 dark:hover:border-amber-500 rounded-2xl bg-slate-50/50 dark:bg-slate-900/50 cursor-pointer transition">
-              <i class="fa-solid fa-cloud-arrow-up text-2xl text-amber-500 mb-1"></i>
-              <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Choose 1–5 photos from phone or computer</span>
-              <span class="text-[10px] text-slate-400">JPG, PNG, WEBP · Multiple selection · Auto-optimized</span>
-              <input type="file" id="post-file-input" accept="image/*" multiple class="hidden" />
-            </label>
-          </div>
-
-          <!-- URL Input Container -->
-          <div id="url-upload-container" class="hidden">
-            <input type="url" id="post-image-url" placeholder="https://example.com/photo.jpg" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
-
-          <!-- Multiple Image Preview Thumbnails -->
-          <div id="file-preview-container" class="hidden mt-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2">
-            <div class="flex items-center justify-between mb-2">
-              <span id="photo-count-label" class="text-[11px] font-semibold text-slate-500">0 / 5 photos</span>
-              <button type="button" id="remove-preview-btn" class="text-[11px] text-rose-600 hover:underline">Remove all</button>
+        <div id="settingsMenu" class="hidden absolute right-0 top-full mt-2 w-64 rounded-lg wow-frame bg-black/95 p-3 text-xs space-y-3 z-50">
+          <div class="text-amber-300 font-bold border-b border-amber-500/30 pb-1">介面外觀設定</div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="opacitySliderTop" class="text-slate-200">背景透明度</label>
+              <span id="opacityValTop" class="text-amber-300">78%</span>
             </div>
-            <div id="post-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <input id="opacitySliderTop" type="range" min="25" max="95" value="78" class="w-full accent-amber-400 cursor-pointer" />
           </div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="fontSliderTop" class="text-slate-200">字體大小</label>
+              <span id="fontValTop" class="text-amber-300">14px</span>
+            </div>
+            <input id="fontSliderTop" type="range" min="12" max="20" value="14" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="tsToggleTop" type="checkbox" checked class="accent-amber-400 w-4 h-4 cursor-pointer" />
+            <span class="text-slate-200">顯示時間戳記</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="ccToggleTop" type="checkbox" checked class="accent-amber-400 w-4 h-4 cursor-pointer" />
+            <span class="text-slate-200">職業顏色顯示</span>
+          </label>
         </div>
-
-        <!-- Author Name Field -->
-        <div>
-          <label for="post-author" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Your Name / Alias</label>
-          <input type="text" id="post-author" placeholder="Anonymous Friend" maxlength="30" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
-        </div>
-
-        <!-- Form Actions (Cancel & Submit) -->
-        <div class="pt-4 mt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-end gap-2">
-          <button type="button" id="cancel-add-modal-btn" class="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition">
-            Cancel
-          </button>
-          <button type="submit" id="submit-post-btn" class="px-5 py-2 text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-md transition flex items-center gap-1.5">
-            <i class="fa-solid fa-paper-plane"></i>
-            <span>Pin to Board</span>
-          </button>
-        </div>
-      </form>
+      </div>
+      <a id="backToPinboard" href="../index.html" class="wow-btn px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer wow-text" title="返回留言照片牆">← Pinboard</a>
+      <button id="examplePreviewBtn" type="button" class="wow-btn px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer wow-text" aria-pressed="false" hidden>範例紀錄</button>
+      <button id="retryCloudBtn" type="button" class="wow-btn px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer wow-text" hidden>重新連線</button>
+      <button id="switchAccountBtn" class="wow-btn px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer wow-text" title="登入" aria-controls="loginModal" aria-expanded="false" type="button">
+        登入
+      </button>
     </div>
-  </div>
-
-  <!-- Auth Modal (Google & Email Sign In) -->
-  <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl max-w-sm w-full p-6 relative border border-slate-100 dark:border-slate-700">
-      
-      <button id="close-auth-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 w-8 h-8 rounded-full flex items-center justify-center">
-        <i class="fa-solid fa-xmark text-base"></i>
-      </button>
-
-      <div class="text-center mb-6">
-        <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-500 mx-auto flex items-center justify-center text-xl mb-2">
-          <i class="fa-solid fa-user-lock"></i>
-        </div>
-        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Welcome to Pinboard</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sign in to edit profile & manage your pins</p>
+  <!-- Compact corner account panel -->
+  <div id="loginModal" class="corner-login" role="region" aria-label="帳號登入" hidden>
+    <div class="wow-frame corner-login-card rounded-lg">
+      <div class="corner-login-actions">
+        <button type="button" id="closeLoginPanelBtn" class="wow-btn corner-close rounded" aria-label="關閉登入面板" title="關閉">×</button>
       </div>
 
-      <!-- Google Auth Button -->
-      <button id="google-signin-btn" class="w-full py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs flex items-center justify-center gap-2 shadow-xs transition mb-4">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-        </svg>
-        <span>Continue with Google</span>
-      </button>
-
-      <div class="relative flex items-center justify-center mb-4">
-        <div class="border-t border-slate-200 dark:border-slate-700 w-full"></div>
-        <span class="bg-white dark:bg-slate-800 px-3 text-[10px] uppercase font-semibold text-slate-400 absolute">or email</span>
+      <div class="space-y-2.5">
+        <div>
+          <label for="loginEmailInput" class="block text-xs font-semibold text-amber-200 mb-1">電子信箱 (Email) *</label>
+          <input
+            id="loginEmailInput"
+            type="email"
+            placeholder="輸入 Email"
+            class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white outline-none focus:border-amber-400"
+            autocomplete="email"
+          />
+        </div>
+        <div>
+          <label for="loginNameInput" class="block text-xs font-semibold text-amber-200 mb-1">角色名稱 (選填)</label>
+          <input
+            id="loginNameInput"
+            type="text"
+            placeholder="留空將依信箱自動帶入"
+            class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white outline-none focus:border-amber-400"
+          />
+        </div>
+        <div><label for="loginPasswordInput" class="block text-xs font-semibold text-amber-200 mb-1">Firebase 密碼</label><input id="loginPasswordInput" type="password" autocomplete="current-password" class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white" placeholder="輸入 Firebase 帳號密碼"></div>
+        <p id="loginErrorMsg" class="hidden text-xs text-red-400 font-semibold"></p>
       </div>
 
-      <!-- Email / Password Form -->
-      <form id="email-auth-form" class="space-y-3">
-        <!-- Bot honey pot: real users never see or fill these fields. -->
-        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
-          <label for="auth-website">Website</label>
-          <input type="text" id="auth-website" name="website" tabindex="-1" autocomplete="off" />
-          <label for="auth-company">Company</label>
-          <input type="text" id="auth-company" name="company" tabindex="-1" autocomplete="off" />
-        </div>
-        <div>
-          <input type="text" id="auth-nickname" maxlength="25" placeholder="Nickname (required for registration)" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-        <div>
-          <input type="email" id="auth-email" required placeholder="Email Address" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-        <div>
-          <input type="password" id="auth-password" required placeholder="Password" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" id="email-login-btn" class="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-xs transition">
-            Sign In
-          </button>
-          <button type="button" id="email-signup-btn" class="flex-1 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition">
-            Register
-          </button>
-        </div>
-        <p id="auth-security-status" class="text-[10px] text-slate-400 text-center" aria-live="polite">Protected by login rate limiting and bot traps.</p>
-      </form>
-
-      <div class="mt-4 text-center">
-        <button id="guest-continue-btn" class="text-[11px] text-slate-400 hover:text-amber-500 underline">
-          Continue as Guest
+      <div class="space-y-2">
+        <button id="loginSubmitBtn" class="wow-btn-primary w-full py-2.5 rounded text-sm font-bold cursor-pointer wow-text">
+          正式登入 Firebase
         </button>
+        <button id="googleCloudLogin" type="button" class="wow-btn w-full py-2 rounded text-sm">使用 Google 登入 Firebase</button>
+        <div class="grid grid-cols-2 gap-2 text-xs"><button id="registerCloud" class="wow-btn py-2 rounded" type="button">註冊帳號</button><button id="resetCloudPassword" class="wow-btn py-2 rounded" type="button">重設密碼</button></div>
+        <div class="text-xs text-slate-300">測試登入（僅本機）</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button id="quickLoginAdminBtn" type="button" class="wow-btn py-1.5 px-2 rounded cursor-pointer text-amber-300 truncate">
+            👑 Admin 測試
+          </button>
+          <button id="quickLoginPlayerBtn" type="button" class="wow-btn py-1.5 px-2 rounded cursor-pointer text-slate-200 truncate">
+            👤 玩家測試
+          </button>
+        </div>
       </div>
+
+
     </div>
   </div>
 
-  <!-- PROFILE EDIT MODAL -->
-  <div id="profile-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl max-w-sm w-full p-6 relative border border-slate-100 dark:border-slate-700">
-      
-      <button id="close-profile-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 w-8 h-8 rounded-full flex items-center justify-center">
-        <i class="fa-solid fa-xmark text-base"></i>
-      </button>
+  </header>
 
-      <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-4">Edit Profile & Avatar</h2>
+  <!-- Main Workspace -->
+  <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left Column: Chat Window -->
+    <section class="lg:col-span-7 flex flex-col w-full min-w-0">
+      <div class="flex items-end gap-1.5 w-full">
+        <!-- Side Utility Buttons -->
+        <div class="flex flex-col gap-1.5 pb-12 shrink-0 relative">
+          <button id="btnSocial" title="好友與公會名單" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
 
-      <form id="profile-form" class="space-y-4">
-        
-        <!-- Avatar Preview & Input -->
-        <div class="flex flex-col items-center">
-          <div class="relative group cursor-pointer mb-2">
-            <img id="profile-avatar-preview" src="https://api.dicebear.com/7.x/bottts/svg?seed=Guest" class="w-20 h-20 rounded-full object-cover border-2 border-amber-500 bg-amber-50 dark:bg-slate-900 shadow-md" />
-            <label for="avatar-file-input" class="absolute inset-0 bg-slate-900/40 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition cursor-pointer">
-              <i class="fa-solid fa-camera text-lg"></i>
-            </label>
-            <input type="file" id="avatar-file-input" accept="image/*" class="hidden" />
+          <div class="relative">
+            <button id="btnEmotePicker" title="表情動作選單 (/emote)" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" d="M9 10h.01M15 10h.01M8.5 14.5c1 1.5 2.3 2 3.5 2s2.5-.5 3.5-2" />
+              </svg>
+            </button>
+            <div id="emoteMenu" class="hidden absolute left-10 bottom-0 w-44 rounded wow-frame bg-black/95 p-1.5 text-xs z-40 space-y-1">
+              <div class="text-amber-300 font-bold px-2 py-0.5 border-b border-amber-500/30">快速表情動作</div>
+              <button data-emote="向大家敬禮。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/salute 敬禮</button>
+              <button data-emote="開心地跳起舞來！" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/dance 跳舞</button>
+              <button data-emote="向你揮手致意。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/wave 揮手</button>
+              <button data-emote="發出一陣響亮的戰吼！" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/roar 戰吼</button>
+              <button data-emote="大笑了起來。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/laugh 大笑</button>
+            </div>
           </div>
-          <span class="text-[11px] text-slate-400">Tap avatar to change photo from phone or desktop</span>
-        </div>
 
-        <!-- Avatar Image URL Option -->
-        <div>
-          <label for="profile-avatar-url" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Avatar Image URL (Optional)</label>
-          <input type="url" id="profile-avatar-url" placeholder="https://..." class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
-        </div>
-
-        <!-- Nickname Input -->
-        <div>
-          <label for="profile-nickname" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Display Nickname</label>
-          <input type="text" id="profile-nickname" maxlength="25" required placeholder="Your Alias" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-semibold" />
-        </div>
-
-        <div class="pt-2 flex items-center gap-2">
-          <button type="button" id="sign-out-btn" class="py-2 px-3 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold hover:bg-rose-100 transition">
-            Sign Out
+          <button id="btnQuickRoll" title="快速骰子 (/roll 100)" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3" stroke-linejoin="round" />
+              <circle cx="9" cy="9" r="1.2" fill="currentColor" />
+              <circle cx="15" cy="15" r="1.2" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            </svg>
           </button>
-          <div class="flex-1"></div>
-          <button type="button" id="cancel-profile-btn" class="py-2 px-3 text-xs text-slate-500">Cancel</button>
-          <button type="submit" class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-xs">
-            Save Profile
+
+          <div class="h-1"></div>
+
+          <button id="btnScrollUp" title="向上捲動" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+          <button id="btnScrollDown" title="向下捲動" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <button id="btnScrollBottom" title="捲動至最底" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-7 7-7-7M19 13l-7 7-7-7" />
+            </svg>
           </button>
         </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- LIGHTBOX MODAL FOR FULL PHOTOS -->
-  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden flex flex-col items-center justify-center p-4">
-    <button id="close-lightbox-btn" class="absolute top-4 right-4 text-white/80 hover:text-white w-10 h-10 rounded-full flex items-center justify-center text-xl">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-    <img id="lightbox-img" src="" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl" />
-    <button id="lightbox-prev-btn" class="absolute left-3 sm:left-8 top-1/2 -translate-y-1/2 text-white bg-black/40 hover:bg-black/70 w-11 h-11 rounded-full text-xl hidden" aria-label="Previous photo"><i class="fa-solid fa-chevron-left"></i></button>
-    <button id="lightbox-next-btn" class="absolute right-3 sm:right-8 top-1/2 -translate-y-1/2 text-white bg-black/40 hover:bg-black/70 w-11 h-11 rounded-full text-xl hidden" aria-label="Next photo"><i class="fa-solid fa-chevron-right"></i></button>
-    <span id="lightbox-counter" class="text-white/70 text-[11px] mt-2"></span>
-    <p id="lightbox-caption" class="text-white/80 text-xs mt-3 text-center max-w-md"></p>
-  </div>
+        <!-- Chat Frame (Guaranteed Explicit Height) -->
+        <div class="flex flex-col flex-1 min-w-0">
+          <!-- Tabs -->
+          <div id="chatTabs" class="flex items-end gap-1 px-1 overflow-x-auto wow-scroll">
+            <button data-tab="general" class="wow-tab active px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">綜合</button>
+            <button data-tab="combat" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">戰鬥記錄</button>
+            <button data-tab="guild" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">公會</button>
+            <button data-tab="party" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">隊伍</button>
+            <button data-tab="admin" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-bold shrink-0 wow-text cursor-pointer" style="color: #FFD100;">👑 管理員</button>
+          </div>
 
-  <!-- Firebase cloud authentication and synchronization -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { 
-      getAuth, 
-      signInWithCustomToken, 
-      signInAnonymously, 
-      GoogleAuthProvider, 
-      signInWithPopup, 
-      signInWithEmailAndPassword, 
-      createUserWithEmailAndPassword, 
-      signOut, 
-      onAuthStateChanged 
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { 
-      getFirestore, 
-      collection, 
-      doc, 
-      addDoc, 
-      setDoc, 
-      getDoc, 
-      updateDoc, 
-      deleteDoc, 
-      onSnapshot 
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+          <!-- Guaranteed Visible Message Container -->
+          <div
+            id="chat-messages"
+            class="wow-frame flex-1 min-h-[380px] max-h-[600px] h-[480px] rounded-tr-lg rounded-b-lg p-3 overflow-y-auto wow-scroll select-text space-y-1.5 wow-text"
+            style="background-color: rgba(0, 0, 0, 0.78); font-size: 14px;"
+          ></div>
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'pinboard-app';
-    const firebaseConfig = {
-      apiKey: "AIzaSyDSVT1my-e0x-WKLKAiPq1WPz_q4PvMVOE",
-      authDomain: "emostreamwebsite.firebaseapp.com",
-      projectId: "emostreamwebsite",
-      storageBucket: "emostreamwebsite.firebasestorage.app",
-      messagingSenderId: "816296282273",
-      appId: "1:816296282273:web:f52a93862a5b681cb988e0",
-      measurementId: "G-NN77T83MZS"
-    };
-
-    // Firebase Initialization
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    // Global App State
-    let currentUser = null;
-    let userProfile = {
-      nickname: 'Anonymous',
-      avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Guest'
-    };
-    let allPosts = [];
-    let currentFilter = 'all';
-    let currentColorFilter = 'all';
-    let searchQuery = '';
-    let selectedImageDataUrls = [];
-    let lightboxImages = [];
-    let lightboxIndex = 0;
-
-    // DOM Elements Reference
-    const pinboardGrid = document.getElementById('pinboard-grid');
-    const emptyState = document.getElementById('empty-state');
-    const addPostModal = document.getElementById('add-post-modal');
-    const addPostForm = document.getElementById('add-post-form');
-    const authModal = document.getElementById('auth-modal');
-    const profileModal = document.getElementById('profile-modal');
-    const lightboxModal = document.getElementById('lightbox-modal');
-
-    // Client-side anti-bot and burst-login guard. Firebase/Identity Platform
-    // server-side controls should also be enabled for production protection.
-    const AUTH_GUARD_KEY = 'emostream_auth_guard_v1';
-    const AUTH_WINDOW_MS = 15 * 60 * 1000;
-    const AUTH_MAX_ATTEMPTS = 5;
-    let authFormShownAt = Date.now();
-    const authStatus = document.getElementById('auth-security-status');
-    function readAuthGuard() {
-      try { return JSON.parse(localStorage.getItem(AUTH_GUARD_KEY)) || { attempts: [], lockUntil: 0 }; }
-      catch (_) { return { attempts: [], lockUntil: 0 }; }
-    }
-    function writeAuthGuard(state) { localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify(state)); }
-    function authWaitText(ms) { return `${Math.max(1, Math.ceil(ms / 60000))} minute(s)`; }
-    function checkAuthGuard() {
-      const now = Date.now();
-      const state = readAuthGuard();
-      state.attempts = (state.attempts || []).filter(t => now - t < AUTH_WINDOW_MS);
-      if (document.getElementById('auth-website').value || document.getElementById('auth-company').value) {
-        state.lockUntil = Math.max(state.lockUntil || 0, now + 30 * 60 * 1000);
-        writeAuthGuard(state);
-        return { ok: false, message: 'Automated activity detected. Login is temporarily blocked.' };
-      }
-      if (now - authFormShownAt < 900) return { ok: false, message: 'Please wait a moment and try again.' };
-      if ((state.lockUntil || 0) > now) return { ok: false, message: `Too many attempts. Try again in ${authWaitText(state.lockUntil - now)}.` };
-      if (state.attempts.length >= AUTH_MAX_ATTEMPTS) {
-        state.lockUntil = now + 15 * 60 * 1000;
-        writeAuthGuard(state);
-        return { ok: false, message: 'Too many attempts. Login is locked for 15 minutes.' };
-      }
-      writeAuthGuard(state);
-      return { ok: true };
-    }
-    function recordAuthFailure() {
-      const now = Date.now(), state = readAuthGuard();
-      state.attempts = (state.attempts || []).filter(t => now - t < AUTH_WINDOW_MS);
-      state.attempts.push(now);
-      if (state.attempts.length >= AUTH_MAX_ATTEMPTS) state.lockUntil = now + 15 * 60 * 1000;
-      writeAuthGuard(state);
-    }
-    function clearAuthGuard() { localStorage.removeItem(AUTH_GUARD_KEY); if (authStatus) authStatus.textContent = 'Sign-in verified.'; }
-    function allowAuthAttempt() {
-      const result = checkAuthGuard();
-      if (!result.ok) { if (authStatus) authStatus.textContent = result.message; showNotification(result.message, 'error'); return false; }
-      return true;
-    }
-    new MutationObserver(() => { if (!authModal.classList.contains('hidden')) authFormShownAt = Date.now(); })
-      .observe(authModal, { attributes: true, attributeFilter: ['class'] });
-
-    // Attach Photo Preview listeners
-    const postFileInput = document.getElementById('post-file-input');
-    const postImageUrl = document.getElementById('post-image-url');
-    const filePreviewContainer = document.getElementById('file-preview-container');
-    const postPreviewGrid = document.getElementById('post-preview-grid');
-    const photoCountLabel = document.getElementById('photo-count-label');
-    const removePreviewBtn = document.getElementById('remove-preview-btn');
-
-    // Photo input tab toggling
-    document.getElementById('photo-tab-file').onclick = () => {
-      document.getElementById('file-upload-container').classList.remove('hidden');
-      document.getElementById('url-upload-container').classList.add('hidden');
-      document.getElementById('photo-tab-file').classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
-      document.getElementById('photo-tab-url').classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
-    };
-
-    document.getElementById('photo-tab-url').onclick = () => {
-      document.getElementById('file-upload-container').classList.add('hidden');
-      document.getElementById('url-upload-container').classList.remove('hidden');
-      document.getElementById('photo-tab-url').classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
-      document.getElementById('photo-tab-file').classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
-    };
-
-    // Helper function to compress uploaded image files to lightweight Data URLs
-    function compressImageFile(file, maxWidth = 720, quality = 0.68) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let width = img.width;
-            let height = img.height;
-
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
-            }
-
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-
-            const dataUrl = canvas.toDataURL('image/jpeg', quality);
-            resolve(dataUrl);
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // Handle Image file selection from smart phone camera or desktop
-    postFileInput.addEventListener('change', async (e) => {
-      const remaining = 5 - selectedImageDataUrls.length;
-      const files = Array.from(e.target.files || []).filter(file => file.type.startsWith('image/'));
-      if (!files.length) return;
-      if (files.length > remaining) showNotification(`Only ${remaining} more photo${remaining === 1 ? '' : 's'} can be added.`, 'error');
-      const selected = files.slice(0, remaining);
-      try {
-        const compressed = await Promise.all(selected.map(file => compressImageFile(file)));
-        const candidate = [...selectedImageDataUrls, ...compressed];
-        const estimatedBytes = candidate.reduce((total, value) => total + value.length, 0);
-        if (estimatedBytes > 850000) {
-          return showNotification('The selected photos are too large for one cloud post. Choose fewer or smaller photos.', 'error');
-        }
-        selectedImageDataUrls = candidate;
-        renderSelectedImages();
-      } catch (err) {
-        showNotification('Error processing one of the image files', 'error');
-      } finally {
-        postFileInput.value = '';
-      }
-    });
-
-    // Handle URL image input blur
-    postImageUrl.addEventListener('change', (e) => {
-      const url = e.target.value.trim();
-      if (url.length > 5 && selectedImageDataUrls.length < 5) {
-        selectedImageDataUrls = [...selectedImageDataUrls, url];
-        postImageUrl.value = '';
-        renderSelectedImages();
-      } else if (url.length > 5) {
-        showNotification('A maximum of 5 photos can be attached.', 'error');
-      }
-    });
-
-    removePreviewBtn.onclick = () => {
-      selectedImageDataUrls = [];
-      postFileInput.value = '';
-      postImageUrl.value = '';
-      renderSelectedImages();
-    };
-
-    function renderSelectedImages() {
-      photoCountLabel.textContent = `${selectedImageDataUrls.length} / 5 photos`;
-      filePreviewContainer.classList.toggle('hidden', selectedImageDataUrls.length === 0);
-      postPreviewGrid.innerHTML = '';
-      selectedImageDataUrls.forEach((url, index) => {
-        const item = document.createElement('div');
-        item.className = 'relative rounded-xl overflow-hidden bg-slate-900 aspect-square';
-        item.innerHTML = `<img src="${escapeHtml(url)}" alt="Preview ${index + 1}" class="w-full h-full object-cover"><button type="button" data-remove-index="${index}" class="absolute top-1.5 right-1.5 bg-slate-900/80 hover:bg-rose-600 text-white rounded-full w-7 h-7"><i class="fa-solid fa-xmark"></i></button>`;
-        item.querySelector('button').onclick = () => {
-          selectedImageDataUrls.splice(index, 1);
-          renderSelectedImages();
-        };
-        postPreviewGrid.appendChild(item);
-      });
-    }
-
-    // Auth Listener
-    async function initAuth() {
-      // Firebase restores a previous signed-in session automatically.
-      // Guest mode remains signed out and does not create an anonymous account.
-    }
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      if (user) {
-        const moderationRef = doc(db, 'artifacts', appId, 'moderation', user.uid);
-        const moderationSnap = await getDoc(moderationRef);
-        if (moderationSnap.exists() && moderationSnap.data().disabled === true) {
-          await signOut(auth);
-          showNotification('This account has been disabled by the manager.', 'error');
-          authModal.classList.remove('hidden');
-          return;
-        }
-        // Load User Profile
-        const profileRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'info');
-        try {
-          const snap = await getDoc(profileRef);
-          if (snap.exists()) {
-            userProfile = snap.data();
-          } else {
-            userProfile = {
-              nickname: user.displayName || 'Friend_' + user.uid.substring(0, 4),
-              avatar: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.uid}`
-            };
-            await setDoc(profileRef, userProfile);
-          }
-          await setDoc(doc(db, 'artifacts', appId, 'admin_profiles', user.uid), {
-            uid: user.uid,
-            email: user.email || '',
-            nickname: userProfile.nickname,
-            avatar: userProfile.avatar,
-            updatedAt: Date.now()
-          }, { merge: true });
-        } catch (e) {
-          console.warn("Firestore profile fetch error", e);
-        }
-      } else {
-        userProfile = {
-          nickname: 'Guest',
-          avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Guest'
-        };
-      }
-      updateUserUI();
-      subscribeToPosts();
-    });
-
-    function updateUserUI() {
-      document.getElementById('header-user-name').textContent = userProfile.nickname;
-      document.getElementById('header-user-avatar').src = userProfile.avatar;
-      document.getElementById('post-author').value = userProfile.nickname;
-      document.getElementById('profile-nickname').value = userProfile.nickname;
-      document.getElementById('profile-avatar-preview').src = userProfile.avatar;
-    }
-
-    // Google Sign In
-    document.getElementById('google-signin-btn').onclick = async () => {
-      if (!allowAuthAttempt()) return;
-      const provider = new GoogleAuthProvider();
-      try {
-        await signInWithPopup(auth, provider);
-        clearAuthGuard();
-        authModal.classList.add('hidden');
-        showNotification('Successfully signed in with Google!');
-      } catch (err) {
-        if (err.code !== 'auth/popup-closed-by-user') recordAuthFailure();
-        showNotification('Unable to sign in. Please verify your account and try again.', 'error');
-      }
-    };
-
-    // Email Sign In / Register
-    document.getElementById('email-login-btn').onclick = async () => {
-      if (!allowAuthAttempt()) return;
-      const email = document.getElementById('auth-email').value;
-      const pass = document.getElementById('auth-password').value;
-      if (!email || !pass) return showNotification('Please fill in email and password', 'error');
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        clearAuthGuard();
-        authModal.classList.add('hidden');
-        showNotification('Signed in successfully!');
-      } catch (err) {
-        recordAuthFailure();
-        showNotification('Unable to sign in. Check your details or wait before trying again.', 'error');
-      }
-    };
-
-    document.getElementById('email-signup-btn').onclick = async () => {
-      if (!allowAuthAttempt()) return;
-      const email = document.getElementById('auth-email').value.trim();
-      const pass = document.getElementById('auth-password').value;
-      const nickname = document.getElementById('auth-nickname').value.trim();
-      if (!nickname) return showNotification('Please enter a nickname', 'error');
-      if (!email || !pass) return showNotification('Please fill in email and password', 'error');
-      if (pass.length < 8) return showNotification('Password must be at least 8 characters', 'error');
-      try {
-        const credential = await createUserWithEmailAndPassword(auth, email, pass);
-        clearAuthGuard();
-        const newProfile = {
-          nickname,
-          avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(nickname)}`
-        };
-        await setDoc(doc(db, 'artifacts', appId, 'users', credential.user.uid, 'profile', 'info'), newProfile, { merge: true });
-        await setDoc(doc(db, 'artifacts', appId, 'admin_profiles', credential.user.uid), {
-          uid: credential.user.uid,
-          email,
-          nickname,
-          avatar: newProfile.avatar,
-          updatedAt: Date.now()
-        }, { merge: true });
-        userProfile = newProfile;
-        updateUserUI();
-        authModal.classList.add('hidden');
-        profileModal.classList.remove('hidden');
-        showNotification('Account created! Add your avatar now.');
-      } catch (err) {
-        recordAuthFailure();
-        showNotification(err.message, 'error');
-      }
-    };
-
-    // Sign Out
-    document.getElementById('sign-out-btn').onclick = async () => {
-      await signOut(auth);
-      profileModal.classList.add('hidden');
-      showNotification('Signed out');
-    };
-
-    // Profile Avatar File Upload (Camera / File)
-    document.getElementById('avatar-file-input').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        try {
-          const compressed = await compressImageFile(file, 300, 0.8);
-          document.getElementById('profile-avatar-preview').src = compressed;
-        } catch (err) {
-          showNotification('Failed to process image', 'error');
-        }
-      }
-    });
-
-    // Save Profile
-    document.getElementById('profile-form').onsubmit = async (e) => {
-      e.preventDefault();
-      const nickname = document.getElementById('profile-nickname').value.trim() || 'Anonymous';
-      const customUrl = document.getElementById('profile-avatar-url').value.trim();
-      const previewSrc = document.getElementById('profile-avatar-preview').src;
-
-      userProfile.nickname = nickname;
-      userProfile.avatar = customUrl || previewSrc;
-
-      if (currentUser) {
-        const profileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
-        await setDoc(profileRef, userProfile, { merge: true });
-        await setDoc(doc(db, 'artifacts', appId, 'admin_profiles', currentUser.uid), {
-          uid: currentUser.uid,
-          email: currentUser.email || '',
-          nickname: userProfile.nickname,
-          avatar: userProfile.avatar,
-          updatedAt: Date.now()
-        }, { merge: true });
-      }
-
-      updateUserUI();
-      profileModal.classList.add('hidden');
-      showNotification('Profile updated!');
-    };
-
-    // Firestore Collection Subscription
-    function subscribeToPosts() {
-      const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'pinboard_posts');
-      
-      onSnapshot(postsRef, (snapshot) => {
-        allPosts = [];
-        snapshot.forEach((docSnap) => {
-          allPosts.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        
-        // Sort descending by created date
-        allPosts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        renderPosts();
-      }, (error) => {
-        console.error("Firestore sync error:", error);
-      });
-    }
-
-    // Create new Post
-    addPostForm.onsubmit = async (e) => {
-      e.preventDefault();
-      
-      const content = document.getElementById('post-content').value.trim();
-      const author = document.getElementById('post-author').value.trim() || 'Anonymous';
-      const color = document.querySelector('input[name="card-color"]:checked')?.value || 'yellow';
-
-      if (!content && selectedImageDataUrls.length === 0) {
-        return showNotification('Please enter a message or attach 1–5 photos', 'error');
-      }
-
-      const newPost = {
-        content: content,
-        imageUrl: selectedImageDataUrls[0] || null,
-        imageUrls: [...selectedImageDataUrls],
-        authorName: author,
-        authorAvatar: userProfile.avatar,
-        authorId: currentUser ? currentUser.uid : 'guest',
-        color: color,
-        likes: 0,
-        likedBy: [],
-        starredBy: [],
-        createdAt: Date.now()
-      };
-
-      try {
-        const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'pinboard_posts');
-        await addDoc(postsRef, newPost);
-        
-        // Reset form & close
-        resetAddForm();
-        addPostModal.classList.add('hidden');
-        showNotification('Pinned to board!');
-      } catch (err) {
-        showNotification('Error pinning post', 'error');
-      }
-    };
-
-    // Render posts to Pinboard UI
-    function renderPosts() {
-      pinboardGrid.innerHTML = '';
-
-      const filtered = allPosts.filter(post => {
-        // Category filter
-        const hasPhotos = (Array.isArray(post.imageUrls) && post.imageUrls.length > 0) || !!post.imageUrl;
-        if (currentFilter === 'photo' && !hasPhotos) return false;
-        if (currentFilter === 'note' && hasPhotos) return false;
-        if (currentFilter === 'starred') {
-          const isStarred = post.starredBy && currentUser && post.starredBy.includes(currentUser.uid);
-          if (!isStarred) return false;
-        }
-
-        // Color filter
-        if (currentColorFilter !== 'all' && post.color !== currentColorFilter) return false;
-
-        // Search Query
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase();
-          const matchContent = post.content && post.content.toLowerCase().includes(q);
-          const matchAuthor = post.authorName && post.authorName.toLowerCase().includes(q);
-          if (!matchContent && !matchAuthor) return false;
-        }
-
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        emptyState.classList.remove('hidden');
-        emptyState.classList.add('flex');
-      } else {
-        emptyState.classList.add('hidden');
-        emptyState.classList.remove('flex');
-      }
-
-      const colorClasses = {
-        yellow: 'bg-amber-100/90 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800/50 text-amber-950 dark:text-amber-100',
-        green: 'bg-emerald-100/90 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-950 dark:text-emerald-100',
-        blue: 'bg-sky-100/90 dark:bg-sky-900/30 border-sky-200 dark:border-sky-800/50 text-sky-950 dark:text-sky-100',
-        pink: 'bg-pink-100/90 dark:bg-pink-900/30 border-pink-200 dark:border-pink-800/50 text-pink-950 dark:text-pink-100',
-        purple: 'bg-purple-100/90 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800/50 text-purple-950 dark:text-purple-100',
-      };
-
-      filtered.forEach(post => {
-        const isLiked = currentUser && post.likedBy && post.likedBy.includes(currentUser.uid);
-        const isStarred = currentUser && post.starredBy && post.starredBy.includes(currentUser.uid);
-        const isOwner = currentUser && post.authorId === currentUser.uid;
-
-        const card = document.createElement('div');
-        card.className = `pin-card relative rounded-3xl p-4 border shadow-sm backdrop-blur-xs flex flex-col justify-between space-y-3 ${colorClasses[post.color] || colorClasses.yellow}`;
-        
-        // Pin header icon
-        const pinHeader = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <img src="${post.authorAvatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=Anon'}" class="w-7 h-7 rounded-full object-cover border border-white/50 shadow-xs" />
-              <div>
-                <h4 class="text-xs font-bold leading-none">${escapeHtml(post.authorName || 'Anonymous')}</h4>
-                <span class="text-[9px] opacity-60">${formatTime(post.createdAt)}</span>
+          <!-- Input Bar -->
+          <div class="mt-2 flex items-center gap-1.5 relative">
+            <div class="relative">
+              <button
+                id="channelBadge"
+                class="wow-frame px-2.5 py-2 rounded text-xs sm:text-sm font-bold shrink-0 cursor-pointer wow-text"
+                style="background-color: rgba(0, 0, 0, 0.88); color: #FFFFFF;"
+                title="點擊切換發言頻道"
+              >
+                說：
+              </button>
+              <div id="channelMenu" class="hidden absolute bottom-full left-0 mb-1.5 w-32 rounded wow-frame bg-black/95 py-1 text-xs z-40">
+                <button data-ch="say" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FFFFFF;">說 (/s)</button>
+                <button data-ch="yell" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FF4040;">大喊 (/y)</button>
+                <button data-ch="guild" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #40FF40;">公會 (/g)</button>
+                <button data-ch="party" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #AAAAFF;">隊伍 (/p)</button>
+                <button data-ch="trade" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FEC1C0;">交易 (/2)</button>
               </div>
             </div>
-            <div class="flex items-center gap-1">
-              <button onclick="toggleStar('${post.id}')" class="text-xs p-1 hover:scale-125 transition ${isStarred ? 'text-amber-500' : 'opacity-40 hover:opacity-100'}">
-                <i class="${isStarred ? 'fa-solid' : 'fa-regular'} fa-star"></i>
-              </button>
-              ${isOwner ? `
-                <button onclick="deletePost('${post.id}')" class="text-xs p-1 opacity-40 hover:opacity-100 hover:text-rose-600 transition">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
-              ` : ''}
-            </div>
-          </div>
-        `;
 
-        // Multi-photo gallery (legacy single-image posts remain supported)
-        const postImages = (Array.isArray(post.imageUrls) && post.imageUrls.length ? post.imageUrls : (post.imageUrl ? [post.imageUrl] : [])).slice(0, 5);
-        const imageMarkup = postImages.length ? `
-          <div class="grid ${postImages.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5 rounded-2xl overflow-hidden border border-black/5 bg-black/5 p-1">
-            ${postImages.map((url, index) => `<button type="button" onclick="openPostLightbox('${post.id}', ${index})" class="relative overflow-hidden rounded-xl group ${postImages.length === 3 && index === 0 ? 'col-span-2' : ''}"><img src="${escapeHtml(url)}" class="w-full ${postImages.length === 1 ? 'h-48' : 'h-28'} object-cover group-hover:scale-105 transition duration-300" alt="Photo ${index + 1} of ${postImages.length}">${index === 4 && postImages.length > 5 ? '<span class="absolute inset-0 bg-black/60 text-white flex items-center justify-center">More</span>' : ''}</button>`).join('')}
-          </div>
-        ` : '';
+            <input
+              id="chatInput" aria-label="聊天訊息" maxlength="2000"
+              type="text"
+              placeholder="輸入訊息 (如 hi)，或 /g /p /y /2 /w status /w limit /w add /admin announce /roll /help ..."
+              class="wow-frame flex-1 rounded px-3 py-2 text-sm outline-none focus:border-amber-400 wow-text"
+              style="background-color: rgba(0, 0, 0, 0.86); color: #FFFFFF;"
+              autocomplete="off"
+            />
 
-        // Content Text
-        const contentMarkup = post.content ? `
-          <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line font-medium">${escapeHtml(post.content)}</p>
-        ` : '';
-
-        // Footer Actions (Like button & copy text)
-        const footerMarkup = `
-          <div class="flex items-center justify-between pt-2 border-t border-black/5 dark:border-white/5 text-xs">
-            <button onclick="toggleLike('${post.id}')" class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white/40 dark:bg-black/20 hover:bg-white/70 transition">
-              <i class="${isLiked ? 'fa-solid text-rose-500' : 'fa-regular'} fa-heart text-xs"></i>
-              <span class="text-[11px] font-semibold">${post.likes || 0}</span>
-            </button>
-            <button onclick="copyToClipboard('${escapeHtml(post.content || '')}')" title="Copy text" class="p-1 opacity-50 hover:opacity-100 transition">
-              <i class="fa-regular fa-copy"></i>
+            <button id="sendBtn" class="wow-btn px-4 py-2 rounded text-xs sm:text-sm font-semibold shrink-0 cursor-pointer wow-text">
+              送出
             </button>
           </div>
-        `;
+        </div>
+      </div>
 
-        card.innerHTML = pinHeader + imageMarkup + contentMarkup + footerMarkup;
-        pinboardGrid.appendChild(card);
-      });
+      <!-- Status Bar -->
+      <div class="mt-3 wow-frame rounded-lg bg-black/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs wow-text">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>目前分頁：<strong id="statusTab" class="text-amber-300">綜合</strong></span>
+          <span>發言頻道：<strong id="statusChannel" class="text-white">說 (/s)</strong></span>
+          <span>字體：<strong id="statusFont" class="text-amber-300">14px</strong></span>
+          <span>透明度：<strong id="statusOpacity" class="text-amber-300">78%</strong></span>
+        </div>
+        <div class="truncate max-w-full">
+          最後指令：<strong id="statusLastCmd" class="text-[#1eff00]">系統初始化完成</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: All Functions & Admin Control Panel -->
+    <aside class="lg:col-span-5 w-full wow-frame rounded-lg bg-black/78 p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/35 pb-2">
+        <div>
+          <h2 class="text-amber-300 font-bold text-sm sm:text-base wow-text">全部功能總覽 &amp; 管理員控制面板</h2>
+          <p class="text-xs text-slate-300/80">一鍵測試頻道、/w 管理者限制、管理員房間與裝備連結。正式模式下房間鎖定、Email 靜音與 Manager 名單同步；發言額度及慢速間隔仍採本機控制。</p>
+        </div>
+        <button id="panelResetBtn" class="wow-btn px-2.5 py-1 rounded text-xs cursor-pointer">重置預設</button>
+      </div>
+
+      <!-- 1. Auto Demo & Combat -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">1. 自動展示模擬</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnRunAutoDemo" class="wow-btn-primary py-2 px-3 rounded text-xs font-bold cursor-pointer wow-text">
+            ▶ 一鍵執行全部功能展示
+          </button>
+          <button id="btnGenCombat" class="wow-btn py-2 px-3 rounded text-xs font-bold cursor-pointer wow-text">
+            ⚔ 產生戰鬥記錄
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Slash Commands -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">2. 斜線指令一鍵觸發</div>
+        <div class="grid grid-cols-3 gap-1.5 text-xs">
+          <button data-cmd="/roll 100" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer">/roll 100</button>
+          <button data-cmd="/g 今晚八點團本集合！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#40FF40]">/g 公會</button>
+          <button data-cmd="/p 坦克準備開怪了！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#AAAAFF]">/p 隊伍</button>
+          <button data-cmd="/y 為了艾澤拉斯！！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF4040]">/y 大喊</button>
+          <button data-cmd="/2 收購附魔卷軸與合劑" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FEC1C0]">/2 交易</button>
+          <button data-cmd="/emote 舉起聖光之盾歡呼！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF8040]">/emote 動作</button>
+          <button data-cmd="/help" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FFFF00]">/help 說明</button>
+          <button data-cmd="/w status" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF80FF]">/w 狀態</button>
+          <button data-cmd="/clear" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-red-300">/clear 清空</button>
+        </div>
+      </div>
+
+      <!-- 3. Manager Limit (/w) Controls -->
+      <div class="space-y-2 border-t border-amber-500/25 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-[#FF80FF] uppercase tracking-wider">3. 管理者限制控制 (/w)</div>
+          <span id="mgrLimitBadge" class="text-[11px] px-2 py-0.5 rounded bg-black/75 border border-[#FF80FF]/45 text-[#FF80FF]">
+            額度：無限制
+          </span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+          <button data-cmd="/w status" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF80FF]">/w status</button>
+          <button data-cmd="/w limit 3" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-amber-300">上限設為 3</button>
+          <button data-cmd="/w mute 珍娜" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-red-300">靜音珍娜</button>
+          <button data-cmd="/w unmute 珍娜" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#1eff00]">解除珍娜靜音</button>
+          <button data-cmd="/w reset" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer col-span-2 text-slate-200">/w reset 重置限制</button>
+          <button id="btnTestLimitAlert" class="wow-btn py-1.5 rounded cursor-pointer col-span-2 text-[#FF4040] border-red-500/45">⚡ 觸發上限警告測試</button>
+        </div>
+      </div>
+
+      <!-- 4. Room of Admin & Add Toward Managers -->
+      <div class="space-y-2.5 border-t border-amber-500/35 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-[#FFD100] uppercase tracking-wider">4. 👑 Room of Admin (管理員聊天室)</div>
+          <div class="flex items-center gap-1.5">
+            <span id="roomLockBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/55 text-emerald-300">🔓 已開放</span>
+            <span id="slowModeBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-500/45 text-slate-300">慢速: 關</span>
+          </div>
+        </div>
+
+        <!-- Active Speaker Switcher -->
+        <div class="flex items-center justify-between gap-2 bg-black/65 border border-amber-500/25 rounded px-2.5 py-1.5 text-xs">
+          <span class="text-slate-300 shrink-0">目前發言者：</span>
+          <select id="activeSpeakerSelect" aria-label="目前發言者" class="bg-black/95 border border-amber-500/50 rounded px-2 py-1 text-amber-300 text-xs outline-none cursor-pointer flex-1 max-w-[220px]"></select>
+        </div>
+
+        <!-- Room Lock / Slow Mode -->
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button id="btnToggleLock" class="wow-btn py-1.5 rounded cursor-pointer text-amber-200">🔒 鎖定 / 解鎖房間</button>
+          <button id="btnToggleSlow" class="wow-btn py-1.5 rounded cursor-pointer text-sky-300">⏱ 切換慢速模式 (3s)</button>
+        </div>
+
+        <!-- Server-Wide Announcement Input -->
+        <div class="flex gap-1.5">
+          <input
+            id="announceInput" aria-label="全頻公告" maxlength="1900"
+            type="text"
+            placeholder="輸入伺服器全頻公告訊息..."
+            class="wow-frame flex-1 rounded px-2 py-1 text-xs outline-none focus:border-amber-400 bg-black/85 text-white"
+          />
+          <button id="btnAdminAnnounce" class="wow-btn px-2.5 py-1 rounded text-xs text-[#FF7F00] cursor-pointer shrink-0">📢 公告</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button data-qtab="admin" class="quick-tab wow-btn py-1.5 rounded cursor-pointer text-[#FFD100]">檢視「管理員」稽核分頁</button>
+          <button id="btnAdminClearAll" class="wow-btn py-1.5 rounded cursor-pointer text-red-300">🧹 清空所有紀錄</button>
+        </div>
+
+        <!-- Add Toward Managers -->
+        <div class="space-y-1.5 bg-black/50 border border-amber-500/20 rounded p-2">
+          <div class="text-[11px] font-bold text-amber-200">🛡 新增管理者 (Add Toward Managers)</div>
+          <div class="flex gap-1.5">
+            <input
+              id="newManagerInput" aria-label="新增管理者 Email"
+              type="text"
+              placeholder="輸入玩家名稱 (例：珍娜)"
+              class="wow-frame flex-1 rounded px-2 py-1 text-xs outline-none focus:border-amber-400 bg-black/85 text-white"
+            />
+            <button id="btnAddManager" class="wow-btn-primary px-2.5 py-1 rounded text-xs font-bold cursor-pointer shrink-0">新增管理者</button>
+          </div>
+          <div id="managersListContainer" class="flex flex-wrap gap-1.5 pt-1 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- 5. Item Tooltip Previews -->
+      <div class="space-y-2 border-t border-amber-500/25 pt-3">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">5. 傳說 / 史詩 / 精良裝備提示框</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+          <button data-item="thunderfury" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[雷霆之怒，逐風者的祝福之劍]</button>
+          <button data-item="warglaive" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[埃辛諾斯戰刃]</button>
+          <button data-item="sulfuras" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[薩弗拉斯，炎魔拉格納羅斯之手]</button>
+          <button data-item="shadowfrost" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #A335EE;">[暗影之霜]</button>
+          <button data-item="eye_of_tempest" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #A335EE;">[風暴之眼]</button>
+          <button data-item="azure_band" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #0070DD;">[湛藍守護者指環]</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Tooltip & Toast -->
+  <div id="itemTooltip" class="wow-tooltip hidden fixed rounded-md p-3 w-72 text-xs leading-relaxed wow-text"></div>
+  <div id="toastNotice" class="hidden fixed top-16 left-1/2 -translate-x-1/2 wow-frame bg-black/95 text-amber-300 text-xs px-4 py-2 rounded-md z-50 wow-text"></div>
+
+  <script src="./firebase-config.js"></script>
+  <script>
+    // =========================================================================
+    // 1. Explicit DOM Element Bindings (Zero undefined variables)
+    // =========================================================================
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const channelBadge = document.getElementById('channelBadge');
+    const channelMenu = document.getElementById('channelMenu');
+    const emoteMenu = document.getElementById('emoteMenu');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsMenu = document.getElementById('settingsMenu');
+    const itemTooltip = document.getElementById('itemTooltip');
+    const toastNotice = document.getElementById('toastNotice');
+
+    const statusTab = document.getElementById('statusTab');
+    const statusChannel = document.getElementById('statusChannel');
+    const statusFont = document.getElementById('statusFont');
+    const statusOpacity = document.getElementById('statusOpacity');
+    const statusLastCmd = document.getElementById('statusLastCmd');
+
+    const mgrLimitBadge = document.getElementById('mgrLimitBadge');
+    const roomLockBadge = document.getElementById('roomLockBadge');
+    const slowModeBadge = document.getElementById('slowModeBadge');
+    const activeSpeakerSelect = document.getElementById('activeSpeakerSelect');
+    const newManagerInput = document.getElementById('newManagerInput');
+    const managersListContainer = document.getElementById('managersListContainer');
+    const announceInput = document.getElementById('announceInput');
+
+    const loginModal = document.getElementById('loginModal');
+    const loginEmailInput = document.getElementById('loginEmailInput');
+    const loginNameInput = document.getElementById('loginNameInput');
+    const loginErrorMsg = document.getElementById('loginErrorMsg');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    const quickLoginAdminBtn = document.getElementById('quickLoginAdminBtn');
+    const quickLoginPlayerBtn = document.getElementById('quickLoginPlayerBtn');
+    const switchAccountBtn = document.getElementById('switchAccountBtn');
+    const closeLoginPanelBtn = document.getElementById('closeLoginPanelBtn');
+    function showLoginPanel(focusEmail=true) {
+      loginModal.hidden=false;
+      switchAccountBtn.setAttribute('aria-expanded','true');
+      settingsMenu.classList.add('hidden');
+      if(focusEmail)loginEmailInput.focus();
     }
-
-    window.toggleLike = async (postId) => {
-      if (!currentUser) return authModal.classList.remove('hidden');
-      const post = allPosts.find(p => p.id === postId);
-      if (!post) return;
-
-      const likedBy = post.likedBy || [];
-      const hasLiked = likedBy.includes(currentUser.uid);
-      
-      const newLikedBy = hasLiked ? likedBy.filter(id => id !== currentUser.uid) : [...likedBy, currentUser.uid];
-      const newLikes = newLikedBy.length;
-
-      const postRef = doc(db, 'artifacts', appId, 'public', 'data', 'pinboard_posts', postId);
-      await updateDoc(postRef, { likedBy: newLikedBy, likes: newLikes });
-    };
-
-    window.toggleStar = async (postId) => {
-      if (!currentUser) return authModal.classList.remove('hidden');
-      const post = allPosts.find(p => p.id === postId);
-      if (!post) return;
-
-      const starredBy = post.starredBy || [];
-      const hasStarred = starredBy.includes(currentUser.uid);
-      
-      const newStarredBy = hasStarred ? starredBy.filter(id => id !== currentUser.uid) : [...starredBy, currentUser.uid];
-
-      const postRef = doc(db, 'artifacts', appId, 'public', 'data', 'pinboard_posts', postId);
-      await updateDoc(postRef, { starredBy: newStarredBy });
-    };
-
-    window.deletePost = async (postId) => {
-      if (confirm('Are you sure you want to remove this pin?')) {
-        const postRef = doc(db, 'artifacts', appId, 'public', 'data', 'pinboard_posts', postId);
-        await deleteDoc(postRef);
-        showNotification('Pin removed');
+    function hideLoginPanel(returnFocus=false) {
+      loginModal.hidden=true;
+      switchAccountBtn.setAttribute('aria-expanded','false');
+      if(returnFocus)switchAccountBtn.focus();
+    }
+    function requireSession() {
+      if(mode==='cloud'&&examplePreview){
+        showToast('目前是本機範例預覽，請先按「返回正式聊天」');
+        return false;
       }
-    };
-
-    window.openPostLightbox = (postId, index = 0) => {
-      const post = allPosts.find(item => item.id === postId);
-      if (!post) return;
-      lightboxImages = (Array.isArray(post.imageUrls) && post.imageUrls.length ? post.imageUrls : (post.imageUrl ? [post.imageUrl] : [])).slice(0, 5);
-      lightboxIndex = Math.max(0, Math.min(index, lightboxImages.length - 1));
-      document.getElementById('lightbox-caption').textContent = post.content || '';
-      updateLightbox();
-      lightboxModal.classList.remove('hidden');
-    };
-
-    function updateLightbox() {
-      document.getElementById('lightbox-img').src = lightboxImages[lightboxIndex] || '';
-      document.getElementById('lightbox-counter').textContent = lightboxImages.length > 1 ? `${lightboxIndex + 1} / ${lightboxImages.length}` : '';
-      document.getElementById('lightbox-prev-btn').classList.toggle('hidden', lightboxImages.length < 2);
-      document.getElementById('lightbox-next-btn').classList.toggle('hidden', lightboxImages.length < 2);
+      if(mode==='none'||busyLogin){
+        showLoginPanel();
+        showToast(busyLogin?'登入處理中，請稍候':'請先登入或選擇測試登入');
+        return false;
+      }
+      return true;
     }
+    const accountRolePill = document.getElementById('accountRolePill');
+    const accountEmailText = document.getElementById('accountEmailText');
 
-    document.getElementById('lightbox-prev-btn').onclick = () => {
-      lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
-      updateLightbox();
-    };
-    document.getElementById('lightbox-next-btn').onclick = () => {
-      lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
-      updateLightbox();
-    };
-
-    document.getElementById('close-lightbox-btn').onclick = () => lightboxModal.classList.add('hidden');
-
-    window.copyToClipboard = (text) => {
-      if (!text) return;
-      const dummy = document.createElement('textarea');
-      document.body.appendChild(dummy);
-      dummy.value = text;
-      dummy.select();
-      document.execCommand('copy');
-      document.body.removeChild(dummy);
-      showNotification('Copied to clipboard!');
-    };
-
-    // Filter Tab click event listeners
-    document.querySelectorAll('.filter-tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.filter-tab-btn').forEach(b => {
-          b.classList.remove('bg-amber-500', 'text-white', 'shadow-xs');
-          b.classList.add('text-slate-600', 'dark:text-slate-300');
+    const ADMIN_EMAIL = 'linkeiko59@gmail.com';
+    let currentUserEmail = '';
+    let mode = 'none', cloudUser = null, cloudVerified = false, cloud = null, cloudPromise = null;
+    let cloudMessages = [], privateMessages = [], localMessages = [], hiddenCloud = new Set(), cloudStops = [];
+    let cloudReady = false, privateReady = false, cloudGeneration = 0, busyLogin = false, clearing = false;
+    let roomReady = false, cloudPending = 0, cloudErrors = [];
+    let demoTimers = [];
+    let examplePreview = false;
+    const cloudStatus = document.getElementById('cloudStatus');
+    const passwordInput = document.getElementById('loginPasswordInput');
+    const setCloudStatus = message => { cloudStatus.textContent = message; };
+    const examplePreviewBtn=document.getElementById('examplePreviewBtn');
+    const retryCloudBtn=document.getElementById('retryCloudBtn');
+    function setExamplePreview(active) {
+      examplePreview=Boolean(active && mode==='cloud');
+      examplePreviewBtn.setAttribute('aria-pressed',String(examplePreview));
+      examplePreviewBtn.textContent=examplePreview?'返回正式聊天':'範例紀錄';
+      renderMessages();
+    }
+    const basePath = ['artifacts','fantasy-chat','public','data'];
+    const MAX_TEXT = 2000;
+    function cloudFail(where, error) {
+      const message = (error.code || 'error') + ': ' + (error.message || String(error));
+      console.error('[Chat Firebase '+where+']', error);
+      setCloudStatus(where+'失敗 — '+message);
+      cloudStatus.title='Firebase 專案：'+(window.CHAT_FIREBASE_CONFIG?.projectId||'未知')+'；'+where+'；'+message;
+      if(mode==='cloud'&&where.startsWith('讀取'))retryCloudBtn.hidden=false;
+      showToast(where+'失敗：'+message);
+    }
+    async function initCloud() {
+      if (cloud) return cloud;
+      if (!cloudPromise) cloudPromise=(async()=>{
+        const config=window.CHAT_FIREBASE_CONFIG;
+        if (!config || !config.apiKey || !config.projectId) throw Error('請先確認 firebase-config.js 的 Firebase Web App 設定');
+        const [appApi,authApi,dbApi]=await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        const app=appApi.initializeApp(config,'fantasy-chat');
+        const auth=authApi.getAuth(app), db=dbApi.getFirestore(app);
+        await authApi.setPersistence(auth,authApi.browserLocalPersistence);
+        cloud={...authApi,...dbApi,auth,db};
+        return cloud;
+      })().catch(e=>{cloudPromise=null;throw e;});
+      return cloudPromise;
+    }
+    function stopCloud() {
+      cloudGeneration++;
+      cloudStops.forEach(fn=>fn());cloudStops=[];
+      cloudUser=null;cloudVerified=false;cloudReady=false;privateReady=false;roomReady=false;cloudPending=0;cloudErrors=[];
+      cloudMessages=[];privateMessages=[];localMessages=[];hiddenCloud.clear();
+      examplePreview=false;examplePreviewBtn.setAttribute('aria-pressed','false');examplePreviewBtn.textContent='範例紀錄';retryCloudBtn.hidden=true;
+    }
+    function refreshCloudMessages() {
+      if (mode!=='cloud') return;
+      chatMessages=[...cloudMessages,...privateMessages,...localMessages].filter(m=>!hiddenCloud.has(m.cloudId)).sort((a,b)=>(a.sortTime||0)-(b.sortTime||0));
+      renderMessages();
+    }
+    function cloudRoomRef(){return cloud.doc(cloud.db,...basePath,'room_settings','main');}
+    function cloudCollection(privateRoom=false){return cloud.collection(cloud.db,...basePath,privateRoom?'admin_messages':'messages');}
+    function readCloudMessages(privateRoom=false) {
+      const generation=cloudGeneration;
+      const q=cloud.query(cloudCollection(privateRoom),cloud.orderBy('createdAt','desc'),cloud.limit(200));
+      const stop=cloud.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+        if (generation!==cloudGeneration||mode!=='cloud') return;
+        const list=snap.docs.map(d=>{
+          const v=d.data({serverTimestamps:'estimate'}),ts=v.createdAt?.toMillis?.()||Date.now();
+          const channel=v.channel, tabs=privateRoom?['admin']:(v.kind==='announcement'?['general','guild','party']:v.kind==='roll'?['general','guild','party']:channel==='guild'?['general','guild']:channel==='party'||channel==='emote'?['general','party']:['general']);
+          return {cloudId:(privateRoom?'admin/':'public/')+d.id, authorUid:v.authorUid, sortTime:ts,time:new Date(ts).toTimeString().slice(0,5),channel:privateRoom?(v.channel==='system'?'system':'admin'):channel,tabs,player:v.player,classKey:v.classKey,text:v.text,cloudPending:d.metadata.hasPendingWrites};
         });
-        btn.classList.add('bg-amber-500', 'text-white', 'shadow-xs');
-        btn.classList.remove('text-slate-600', 'dark:text-slate-300');
-        currentFilter = btn.dataset.filter;
-        renderPosts();
-      });
-    });
+        if(privateRoom){privateMessages=list;privateReady=!snap.metadata.fromCache;}else{cloudMessages=list;cloudReady=!snap.metadata.fromCache;}
+        refreshCloudMessages();
+        if(!privateRoom&&!cloudPending&&!cloudErrors.length) setCloudStatus(snap.metadata.fromCache?'Firebase：離線快取':'Firebase：已連線，即時同步');
+      },e=>{if(generation!==cloudGeneration)return;if(privateRoom)privateReady=false;else cloudReady=false;cloudErrors.push(e.code||'error');cloudFail('讀取 '+(privateRoom?'admin_messages':'messages'),e);});
+      cloudStops.push(stop);
+    }
+    function listenCloudRoom() {
+      const generation=cloudGeneration;
+      cloudStops.push(cloud.onSnapshot(cloudRoomRef(),snap=>{
+        if(generation!==cloudGeneration)return;
+        const data=snap.data()||{};
+        managersSet=new Set(Array.isArray(data.managers)?data.managers:[]);
+        managersSet.add(ADMIN_EMAIL);
+        roomLocked=data.roomLocked===true;slowMode=data.slowMode===true;
+        managerState.mutedPlayers=new Set(Array.isArray(data.mutedEmails)?data.mutedEmails:[]);
+        roomReady=true;
+        updateRoomStatusBadges();renderManagersUI();
+      },e=>{if(generation!==cloudGeneration)return;roomReady=false;cloudErrors.push(e.code||'error');cloudFail('讀取 room_settings/main',e);}));
+    }
+    async function updateCloudRoom(patch) {
+      if(!cloudUser||!roomReady) throw Error('尚未載入雲端管理設定');
+      await cloud.setDoc(cloudRoomRef(),patch,{merge:true});
+    }
+    async function sendCloudMessage(msg,kind='message') {
+      if(mode!=='cloud'||!cloudUser||!cloudReady||!roomReady) {showToast('Firebase 尚未連線或權限不足，未儲存訊息。');if(msg.text)chatInput.value=msg.text;return;}
+      const privateRoom=kind==='audit'||msg.channel==='admin';
+      if(privateRoom&&(!isAdminUser()||!privateReady)) {showToast('管理員聊天室尚未授權或連線');return;}
+      const text=String(msg.text||'').trim();
+      if(!text||text.length>MAX_TEXT){showToast('訊息須為 1–2000 字元');return;}
+      const generation=cloudGeneration;
+      const data={text,channel:privateRoom?(kind==='audit'?'system':'admin'):msg.channel,
+        player:String(playerName).slice(0,40),classKey:playerClass,authorUid:cloudUser.uid,kind,createdAt:cloud.serverTimestamp()};
+      cloudErrors=[];cloudPending++;setCloudStatus('Firebase：正在儲存 '+cloudPending+' 則訊息…');
+      try{
+        await cloud.addDoc(cloudCollection(privateRoom),data);
+        if(generation!==cloudGeneration)return;
+        if(!cloudErrors.length)setCloudStatus('Firebase：文字已儲存並同步');
+      }catch(e){
+        if(generation!==cloudGeneration)return;
+        cloudErrors.push(e.code||'error');cloudFail('寫入文字',e);
+        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+(e.code||'error')+'：'+e.message});
+        refreshCloudMessages();
+      }finally{if(generation===cloudGeneration)cloudPending--;}
+    }
+    async function clearCloudHistory(){
+      if(!isAdminUser()||clearing)return;
+      if(!confirm('確定永久刪除 Firebase 內所有聊天室文字（含管理員房間）？'))return;
+      clearing=true;setCloudStatus('Firebase：正在清除歷史…');
+      try{
+        for(const privateRoom of [false,true]){
+          while(true){
+            const page=await cloud.getDocsFromServer(cloud.query(cloudCollection(privateRoom),cloud.limit(200)));
+            if(page.empty)break;
+            const batch=cloud.writeBatch(cloud.db);page.docs.forEach(d=>batch.delete(d.ref));await batch.commit();
+          }
+        }
+        localMessages=[];hiddenCloud.clear();refreshCloudMessages();setCloudStatus('Firebase：歷史已清除');showToast('已清除雲端聊天紀錄');
+      }catch(e){cloudFail('清除歷史（可能部分完成）',e);}finally{clearing=false;}
+    }
+    async function enterCloud(user, rawName=''){
+      stopCloud();demoTimers.forEach(clearTimeout);demoTimers=[];
+      const token=await user.getIdTokenResult(true);
+      mode='cloud';cloudUser=user;
+      cloudVerified=token.claims.email_verified===true;
+      currentUserEmail=(user.email||'').toLowerCase();
+      playerName=(rawName.trim()||user.displayName||currentUserEmail.split('@')[0]||'玩家').slice(0,40);
+      playerClass='mage';activeChannel='say';activeTab='general';
+      managersSet=new Set([ADMIN_EMAIL]);roomLocked=false;slowMode=false;
+      managerState={globalLimit:null,globalSent:0,playerLimits:{},playerSent:{},mutedPlayers:new Set()};
+      chatMessages=[];hideLoginPanel();passwordInput.value='';
+      activeSpeakerSelect.disabled=true;
+      updateChannelBadge();updateRoomStatusBadges();renderManagersUI();switchTab('general');
+      setCloudStatus('Firebase：連線 '+window.CHAT_FIREBASE_CONFIG.projectId+'…');
+      readCloudMessages(false);if(isAdminUser())readCloudMessages(true);listenCloudRoom();
+    }
+    async function restoreChatSession(){
+      if(mode!=='none'||busyLogin)return;
+      try {
+        const c=await initCloud();
+        // Wait for Firebase Auth to restore the named chat app's persistence.
+        if(typeof c.auth.authStateReady==='function')await c.auth.authStateReady();
+        else await new Promise(resolve=>{const unsubscribe=c.onAuthStateChanged(c.auth,()=>{queueMicrotask(()=>unsubscribe());resolve();},()=>resolve());});
+        if(mode!=='none'||busyLogin||!c.auth.currentUser||c.auth.currentUser.isAnonymous)return;
+        busyLogin=true;
+        try{await enterCloud(c.auth.currentUser,'');}finally{busyLogin=false;}
+      }catch(e){console.warn('[Chat session restore]',e);}
+    }
+    async function cloudLogin(action='password'){
+      if(busyLogin)return;busyLogin=true;loginErrorMsg.classList.add('hidden');
+      try{
+        const c=await initCloud();
+        const email=loginEmailInput.value.trim(),password=passwordInput.value;
+        if(action==='reset'){await c.sendPasswordResetEmail(c.auth,email);showToast('若帳號存在，請查閱 Firebase 密碼重設郵件');return;}
+        let cred;
+        if(action==='google')cred=await c.signInWithPopup(c.auth,new c.GoogleAuthProvider());
+        else if(action==='register'){
+          cred=await c.createUserWithEmailAndPassword(c.auth,email,password);
+          await c.sendEmailVerification(cred.user);showToast('已寄送 Email 驗證信；管理員須驗證後重新登入');
+        }else cred=await c.signInWithEmailAndPassword(c.auth,email,password);
+        await enterCloud(cred.user,loginNameInput.value);
+      }catch(e){console.error('[Chat Firebase auth]',e);loginErrorMsg.textContent=(e.code||'error')+' — '+e.message;loginErrorMsg.classList.remove('hidden');showLoginPanel(false);}
+      finally{busyLogin=false;}
+    }
 
-    // Color filter listeners
-    document.querySelectorAll('.color-filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.color-filter-btn').forEach(b => b.classList.remove('border-2', 'border-amber-500'));
-        btn.classList.add('border-2', 'border-amber-500');
-        currentColorFilter = btn.dataset.colorFilter;
-        renderPosts();
-      });
-    });
-
-    // Search Input listeners
-    const handleSearch = (e) => {
-      searchQuery = e.target.value;
-      renderPosts();
+    // =========================================================================
+    // 2. Constants & Item Database
+    // =========================================================================
+    const CHANNEL_COLORS = {
+      admin:'#FFD100',
+      guild: '#40FF40',
+      party: '#AAAAFF',
+      raid: '#FF7F00',
+      trade: '#FEC1C0',
+      general: '#FFFFFF',
+      say: '#FFFFFF',
+      yell: '#FF4040',
+      system: '#FFFF00',
+      loot: '#A335EE',
+      emote: '#FF8040',
+      combat: '#E5CC80'
     };
-    document.getElementById('search-input').addEventListener('input', handleSearch);
-    document.getElementById('mobile-search-input').addEventListener('input', handleSearch);
 
-    // Modal Triggers
-    const openAddPost = () => currentUser ? addPostModal.classList.remove('hidden') : authModal.classList.remove('hidden');
-    document.getElementById('open-add-modal-btn').onclick = openAddPost;
-    document.getElementById('empty-add-btn').onclick = openAddPost;
-    document.getElementById('close-add-modal-btn').onclick = () => addPostModal.classList.add('hidden');
-    document.getElementById('cancel-add-modal-btn').onclick = () => addPostModal.classList.add('hidden');
+    const CHANNEL_LABELS = {
+      admin:'[管理員]',
+      guild: '[公會]',
+      party: '[隊伍]',
+      raid: '[團隊]',
+      trade: '[2. 交易]',
+      general: '[1. 一般]',
+      say: '說',
+      yell: '大喊',
+      system: '[系統]',
+      loot: '[戰利品]',
+      emote: '',
+      combat: '[戰鬥]'
+    };
 
-    document.getElementById('auth-profile-trigger').onclick = () => {
-      if (currentUser) {
-        profileModal.classList.remove('hidden');
-      } else {
-        authModal.classList.remove('hidden');
+    const TAB_NAMES = {
+      general: '綜合',
+      combat: '戰鬥記錄',
+      guild: '公會',
+      party: '隊伍',
+      admin: '管理員'
+    };
+
+    const CLASS_META = {
+      warrior: { name: '戰士', color: '#C79C6E' },
+      paladin: { name: '聖騎士', color: '#F58CBA' },
+      hunter: { name: '獵人', color: '#ABD473' },
+      rogue: { name: '盜賊', color: '#FFF569' },
+      priest: { name: '牧師', color: '#FFFFFF' },
+      mage: { name: '法師', color: '#40C7EB' },
+      warlock: { name: '術士', color: '#9482C9' },
+      druid: { name: '德魯伊', color: '#FF7D0A' },
+      shaman: { name: '薩滿', color: '#0070DE' },
+      deathknight: { name: '死亡騎士', color: '#C41F3B' }
+    };
+
+    const ITEMS_DB = {
+      thunderfury: {
+        name: '雷霆之怒，逐風者的祝福之劍',
+        quality: '傳說',
+        ilvl: '物品等級 80',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '單手',
+        type: '劍',
+        damage: '44 - 115 傷害',
+        speed: '速度 1.90',
+        stats: ['+5 敏捷', '+8 耐力', '+8 火焰抗性', '+9 自然抗性'],
+        equip: '擊中時可能：以閃電衝擊敵人，造成300點自然傷害，並使目標攻擊速度降低20%。',
+        flavor: '「願風神之怒降臨於你。」'
+      },
+      warglaive: {
+        name: '埃辛諾斯戰刃',
+        quality: '傳說',
+        ilvl: '物品等級 156',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '主手',
+        type: '戰刃',
+        damage: '214 - 398 傷害',
+        speed: '速度 2.80',
+        stats: ['+22 敏捷', '+33 耐力', '+21 加速等級'],
+        equip: '裝備：對抗惡魔時攻擊強度提高200點。',
+        flavor: '「你們還沒有準備好！」'
+      },
+      sulfuras: {
+        name: '薩弗拉斯，炎魔拉格納羅斯之手',
+        quality: '傳說',
+        ilvl: '物品等級 80',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '雙手',
+        type: '鎚',
+        damage: '223 - 372 傷害',
+        speed: '速度 3.70',
+        stats: ['+12 力量', '+12 耐力', '+30 火焰抗性'],
+        equip: '擊中時可能：發射火球造成273至333點火焰傷害。',
+        flavor: '「讓火焰淨化一切！」'
+      },
+      shadowfrost: {
+        name: '暗影之霜',
+        quality: '史詩',
+        ilvl: '物品等級 264',
+        color: '#A335EE',
+        binding: '拾取後綁定',
+        slot: '雙手',
+        type: '斧',
+        damage: '925 - 1388 傷害',
+        speed: '速度 3.70',
+        stats: ['+145 力量', '+162 耐力', '+88 致命一擊等級'],
+        equip: '裝備：近戰攻擊有幾率凝聚冰霜暗影能量。',
+        flavor: '寒冰王座之巔所鍛造的禁忌武器。'
+      },
+      eye_of_tempest: {
+        name: '風暴之眼',
+        quality: '史詩',
+        ilvl: '物品等級 141',
+        color: '#A335EE',
+        binding: '拾取後綁定',
+        slot: '飾品',
+        type: '飾品',
+        stats: ['+38 智力', '+45 法術能量'],
+        equip: '使用：使你的法術致命一擊機率提高12%，持續15秒。',
+        flavor: '蘊含著暴風要塞核心的狂暴能量。'
+      },
+      azure_band: {
+        name: '湛藍守護者指環',
+        quality: '精良',
+        ilvl: '物品等級 115',
+        color: '#0070DD',
+        binding: '拾取後綁定',
+        slot: '手指',
+        type: '戒指',
+        stats: ['+18 耐力', '+24 智力', '+15 精神'],
+        equip: '裝備：每5秒恢復12點法力值。',
+        flavor: '藍龍軍團賦予盟友的守護信物。'
       }
     };
 
-    document.getElementById('close-auth-modal-btn').onclick = () => authModal.classList.add('hidden');
-    document.getElementById('guest-continue-btn').onclick = () => authModal.classList.add('hidden');
+    const SPEAKER_PRESETS = [
+      { name: '艾澤拉斯勇者', classKey: 'paladin' },
+      { name: '瓦里安', classKey: 'warrior' },
+      { name: '珍娜', classKey: 'mage' },
+      { name: '薩爾', classKey: 'shaman' },
+      { name: '希瓦娜斯', classKey: 'hunter' }
+    ];
 
-    document.getElementById('close-profile-modal-btn').onclick = () => profileModal.classList.add('hidden');
-    document.getElementById('cancel-profile-btn').onclick = () => profileModal.classList.add('hidden');
-
-    function resetAddForm() {
-      addPostForm.reset();
-      selectedImageDataUrls = [];
-      renderSelectedImages();
-      postFileInput.value = '';
-      postImageUrl.value = '';
+    // =========================================================================
+    // 3. Application State & Initial Sample Messages
+    // =========================================================================
+    function createInitialMessages() {
+      return [
+        { time: '09:45', channel: 'system', tabs: ['general', 'guild', 'party', 'admin'], text: '歡迎來到 Fantasy Chat！已載入所有頻道、傳說裝備提示、/w 管理者限制與管理員房間。輸入 /help 查看指令。' },
+        { time: '09:45', channel: 'system', tabs: ['admin'], text: '[稽核紀錄] 系統已指派初始管理者：瓦里安、艾澤拉斯勇者。' },
+        { time: '09:46', channel: 'trade', tabs: ['general'], player: '珍娜', classKey: 'mage', text: '暴風城開門，前往達拉然/鐵爐堡，需要的密我！' },
+        { time: '09:46', channel: 'guild', tabs: ['general', 'guild'], player: '瓦里安', classKey: 'warrior', text: '今晚八點冰冠城塞拓荒團，目前缺一位遠程輸出。' },
+        { time: '09:47', channel: 'guild', tabs: ['general', 'guild'], player: '烏瑟', classKey: 'paladin', text: '我剛拿到 ', itemLink: 'eye_of_tempest', afterText: '，補量穩穩的！' },
+        { time: '09:48', channel: 'loot', tabs: ['general', 'combat'], player: '薩爾', classKey: 'shaman', text: '獲得了戰利品：', itemLink: 'thunderfury' },
+        { time: '09:48', channel: 'yell', tabs: ['general'], player: '阿薩斯', classKey: 'deathknight', text: '有人看見我的 ', itemLink: 'shadowfrost', afterText: ' 嗎？' },
+        { time: '09:49', channel: 'party', tabs: ['general', 'party'], player: '希瓦娜斯', classKey: 'hunter', text: '準備開王了，我先誤導給坦克。' },
+        { time: '09:50', channel: 'party', tabs: ['general', 'party'], player: '瑪法里恩', classKey: 'druid', text: '已上好回春術，我戴了 ', itemLink: 'azure_band', afterText: ' 回魔很夠。' },
+        { time: '09:51', channel: 'emote', tabs: ['general', 'party'], player: '索爾', classKey: 'shaman', text: '舉起 ', itemLink: 'sulfuras', afterText: ' 發出了震耳欲聾的戰吼！' },
+        { time: '09:51', channel: 'combat', tabs: ['combat'], text: '你的「烈焰震擊」對 奧妮克希亞 造成 1,428 點火焰傷害 (致命一擊)。' }
+      ];
     }
 
-    // Dark mode toggle logic
-    const themeToggleBtn = document.getElementById('theme-toggle-btn');
-    themeToggleBtn.onclick = () => {
-      document.documentElement.classList.toggle('dark');
+    let chatMessages = createInitialMessages();
+    let activeTab = 'general';
+    let activeChannel = 'say';
+    let showTimestamps = true;
+    let useClassColors = true;
+    let playerName = '艾澤拉斯勇者';
+    let playerClass = 'paladin';
+
+    let managersSet = new Set(['瓦里安', '艾澤拉斯勇者', ADMIN_EMAIL]);
+    let roomLocked = false;
+    let slowMode = false;
+    let lastSpeakTime = {};
+
+    let managerState = {
+      globalLimit: null,
+      globalSent: 0,
+      playerLimits: {},
+      playerSent: {},
+      mutedPlayers: new Set()
     };
 
-    // Helper utilities
-    function escapeHtml(str) {
-      return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    // =========================================================================
+    // 4. Core Helper Functions
+    // =========================================================================
+    function getCurrentTime() {
+      return new Date().toTimeString().slice(0, 5);
     }
 
-    function formatTime(timestamp) {
-      if (!timestamp) return 'Just now';
-      const diff = Math.floor((Date.now() - timestamp) / 1000);
-      if (diff < 60) return 'Just now';
-      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-      return `${Math.floor(diff / 86400)}d ago`;
+    function setLastCmd(text) {
+      statusLastCmd.textContent = text;
     }
 
-    function showNotification(msg, type = 'info') {
-      const toast = document.createElement('div');
-      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold text-white flex items-center gap-2 transform transition-all duration-300 translate-y-10 opacity-0 ${
-        type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-amber-600'
-      }`;
-      toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i> ${escapeHtml(msg)}`;
-      document.body.appendChild(toast);
-
-      setTimeout(() => {
-        toast.classList.remove('translate-y-10', 'opacity-0');
-      }, 10);
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-10');
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
+    function isAdminUser(email = currentUserEmail) {
+      return (email || '').trim().toLowerCase() === ADMIN_EMAIL && (mode==='demo'||(mode==='cloud'&&cloudVerified&&cloudUser?.email?.toLowerCase()===ADMIN_EMAIL));
     }
 
-    // Startup Init
-    window.onload = () => {
-      initAuth();
-    };
-const layouts={default:['#f8fafc','#f59e0b','#ffffff',''],christmas:['#123b30','#dc2626','#fff8e7','🎄 Merry Christmas!'],newyear:['#171b38','#d4a017','#fff7d6','🎆 Happy New Year!'],lunar:['#8b1725','#f5b942','#fff0d0','🧧 Happy Lunar New Year!'],valentine:['#ffe4ed','#db2777','#fff5f8','💗 Happy Valentine’s Day!'],halloween:['#251b35','#ea580c','#ffe8c7','🎃 Happy Halloween!'],custom:['#e0f2fe','#0284c7','#ffffff','Welcome!']};
-
-const clamp=(v,min,max,d)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
-const gifURL=v=>typeof v==='string'&&(/^(https:\/\/[^\s]+)$/i.test(v)||/^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(v))?v:'';
-function drawLayers(host,layers){host.replaceChildren();for(const l of (Array.isArray(layers)?layers:[]).slice(0,6)){if(!l||!gifURL(l.url)||l.enabled===false)continue;const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=l.url;Object.assign(img.style,{position:'absolute',left:clamp(l.x,0,100,50)+'%',top:clamp(l.y,0,100,50)+'%',width:clamp(l.size,5,100,30)+'%',height:l.mode==='cover'?'100%':'auto',objectFit:l.mode==='cover'?'cover':'contain',transform:'translate(-50%,-50%)',opacity:clamp(l.opacity,0,100,80)/100,pointerEvents:'none',maxWidth:'none'});host.append(img);}}
-function drawSnow(host,v){host.replaceChildren();if(!v.snow)return;for(let n=0;n<clamp(v.snowCount??24,0,100,24);n++){const s=document.createElement('span');s.textContent='❄';s.style.left=(n*37%100)+'%';s.style.animationDuration=((8+n%9)/clamp(v.snowSpeed??1,.25,4,1))+'s';s.style.animationDelay=(-n%12)+'s';s.style.fontSize=(12+n%12)+'px';host.append(s);}}
-
-    function applyFestive(v={}){
-      const root=document.documentElement, theme=Object.hasOwn(layouts,v.theme)?v.theme:'default', base=layouts[theme];
-      const color=(x,f)=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)?x:f;
-      const active=theme!=='default'; root.toggleAttribute('data-festive',active);
-      ['bg','accent','header'].forEach((k,n)=>root.style.setProperty('--fest-'+k,color(v[k],base[n])));
-      const banner=document.getElementById('fest-banner'); banner.textContent=typeof v.title==='string'?v.title.slice(0,120):base[3];banner.hidden=!active||!banner.textContent;
-      document.getElementById('pinboard-grid').dataset.layout=['list','wide','compact'].includes(v.layout)?v.layout:'grid';
-      drawSnow(document.getElementById('fest-snow'),v); drawLayers(document.getElementById('gif-stage'),v.layers);
+    function isManagerUser(name = playerName, email = currentUserEmail) {
+      if(mode==='none')return false;
+      if (isAdminUser(email)) return true;
+      const lowerEmail = (email || '').trim().toLowerCase();
+      return mode==='cloud' ? Boolean(cloudVerified&&lowerEmail&&managersSet.has(lowerEmail)) : managersSet.has(name) || (lowerEmail && managersSet.has(lowerEmail));
     }
-    onSnapshot(doc(db,'artifacts','pinboard-app','public','data','board_settings','layout'),{includeMetadataChanges:true},s=>{if(!s.metadata.hasPendingWrites)applyFestive(s.exists()?s.data():{});document.documentElement.dataset.layoutSync=s.metadata.fromCache?'cache':'cloud';},e=>{document.documentElement.dataset.layoutSync='error';console.error('Layout sync unavailable',e.code,e.message);});
 
+    function canRunAdminActions() {
+      return isAdminUser(currentUserEmail);
+    }
+
+    function canRunModerationActions() {
+      return isAdminUser(currentUserEmail) || isManagerUser(playerName, currentUserEmail);
+    }
+
+    function updateAccountHeaderUI() {
+      const hasSession=mode!=='none'&&!!currentUserEmail;
+      switchAccountBtn.textContent=hasSession?'登出 / 切換帳號':'登入';
+      switchAccountBtn.title=hasSession?'登出或切換帳號':'登入';
+      activeSpeakerSelect.disabled=mode!=='demo';
+      examplePreviewBtn.hidden=mode!=='cloud';
+      if(mode!=='cloud')retryCloudBtn.hidden=true;
+      if (!hasSession) {
+        accountRolePill.textContent = '未登入';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-slate-900 border border-slate-500/50 text-slate-300';
+        accountEmailText.textContent = '—';
+        return;
+      }
+      accountEmailText.textContent = currentUserEmail;
+      if (isAdminUser(currentUserEmail)) {
+        accountRolePill.textContent = '👑 Admin';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-amber-950/95 border border-amber-400 text-amber-300';
+      } else if (isManagerUser(playerName, currentUserEmail)) {
+        accountRolePill.textContent = '🛡 Manager';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-sky-950/95 border border-sky-400 text-sky-300';
+      } else {
+        accountRolePill.textContent = 'Player';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-slate-900 border border-slate-500/60 text-slate-200';
+      }
+    }
+
+    function performLogin(rawEmail, rawName = '') {
+      if(busyLogin)return;stopCloud();if(cloud?.auth.currentUser)cloud.signOut(cloud.auth).catch(console.error);mode='demo';activeSpeakerSelect.disabled=false;chatMessages=createInitialMessages();managersSet=new Set(['瓦里安','艾澤拉斯勇者',ADMIN_EMAIL]);roomLocked=false;slowMode=false;managerState={globalLimit:null,globalSent:0,playerLimits:{},playerSent:{},mutedPlayers:new Set()};setCloudStatus('本機測試 · 未同步');
+      const email = (rawEmail || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        loginErrorMsg.textContent = '請輸入有效的電子信箱地址（例如：linkeiko59@gmail.com）。';
+        loginErrorMsg.classList.remove('hidden');
+        return;
+      }
+      loginErrorMsg.classList.add('hidden');
+      currentUserEmail = email;
+
+      const customName = (rawName || '').trim();
+      if (customName) {
+        playerName = customName;
+      } else if (isAdminUser(email)) {
+        playerName = '艾澤拉斯管理員';
+      } else {
+        playerName = email.split('@')[0] || '冒險者';
+      }
+
+      if (isAdminUser(email)) {
+        managersSet.add(playerName);
+        playerClass = 'paladin';
+      } else {
+        playerClass = 'mage';
+      }
+
+      hideLoginPanel();
+      passwordInput.value='';
+      updateAccountHeaderUI();
+      renderManagersUI();
+      renderMessages();
+
+      const roleLabel = isAdminUser(email)
+        ? '👑 Admin（管理員）'
+        : (isManagerUser(playerName, email) ? '🛡 Manager（管理者）' : 'Player（一般玩家）');
+      addMessage({
+        channel: 'system',
+        tabs: ['general', 'admin'],
+        text: `[登入系統] ${playerName} (${email}) 已登入，目前權限：${roleLabel}。`
+      }, 'general');
+      setLastCmd(`已登入：${email}`);
+      showToast(`歡迎 ${playerName}！權限：${roleLabel}`);
+    }
+
+    function showToast(msg) {
+      toastNotice.textContent = msg;
+      toastNotice.classList.remove('hidden');
+      clearTimeout(toastNotice._timer);
+      toastNotice._timer = setTimeout(() => toastNotice.classList.add('hidden'), 2600);
+    }
+
+    function showTooltip(event, item, forceCenter = false) {
+      const statsHtml = (item.stats || []).map(s => `<div>${s}</div>`).join('');
+      const dmgHtml = item.damage ? `<div class="flex justify-between text-white mt-1"><span>${item.damage}</span><span>${item.speed}</span></div>` : '';
+      itemTooltip.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="font-bold text-sm" style="color: ${item.color};">${item.name}</div>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 shrink-0">${item.quality}</span>
+        </div>
+        <div class="text-[#ffd100] text-[11px] mt-0.5">${item.ilvl}</div>
+        <div class="text-white mt-0.5">${item.binding}</div>
+        <div class="flex justify-between text-white mt-0.5"><span>${item.slot}</span><span>${item.type}</span></div>
+        ${dmgHtml}
+        <div class="mt-1.5 space-y-0.5 text-white">${statsHtml}</div>
+        ${item.equip ? `<div class="mt-1.5 text-[#1eff00]">${item.equip}</div>` : ''}
+        ${item.flavor ? `<div class="mt-1.5 text-[#ffd100] italic">${item.flavor}</div>` : ''}
+      `;
+      itemTooltip.classList.remove('hidden');
+      if (forceCenter || !event) {
+        itemTooltip.style.left = '50%';
+        itemTooltip.style.top = '18%';
+        itemTooltip.style.transform = 'translateX(-50%)';
+      } else {
+        itemTooltip.style.transform = 'none';
+        positionTooltip(event);
+      }
+    }
+
+    function positionTooltip(event) {
+      const rect = itemTooltip.getBoundingClientRect();
+      let left = event.clientX + 16;
+      let top = event.clientY - rect.height - 10;
+      if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
+      if (top < 10) top = event.clientY + 16;
+      itemTooltip.style.left = `${left}px`;
+      itemTooltip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      itemTooltip.classList.add('hidden');
+    }
+
+    function createItemLinkElement(itemKey) {
+      const item = ITEMS_DB[itemKey];
+      if (!item) return null;
+      const span = document.createElement('span');
+      span.className = 'item-link font-medium';
+      span.style.color = item.color;
+      span.textContent = `[${item.name}]`;
+      span.addEventListener('mouseenter', (e) => showTooltip(e, item));
+      span.addEventListener('mousemove', (e) => positionTooltip(e));
+      span.addEventListener('mouseleave', hideTooltip);
+      span.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showTooltip(e, item);
+      });
+      return span;
+    }
+
+    // =========================================================================
+    // 5. Render Messages & Guaranteed Scrolling
+    // =========================================================================
+    function renderMessages() {
+      chatMessagesEl.innerHTML = '';
+      const displayed = examplePreview && mode==='cloud' ? createInitialMessages() : chatMessages;
+      const filtered = displayed.filter(m => m.tabs.includes(activeTab));
+      if(examplePreview&&mode==='cloud'){
+        const note=document.createElement('div');
+        note.className='text-xs text-amber-300 border-b border-amber-500/25 pb-2 mb-2';
+        note.textContent='範例紀錄 · 本機預覽，不是正式 Firebase 聊天';
+        chatMessagesEl.appendChild(note);
+      }
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-slate-300 italic text-center py-8';
+        empty.textContent = `目前「${TAB_NAMES[activeTab]}」分頁沒有訊息。輸入訊息或點擊右側按鈕即可測試！`;
+        chatMessagesEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(msg => {
+        const line = document.createElement('div');
+        line.className = 'break-words';
+        line.style.color = CHANNEL_COLORS[msg.channel] || '#FFFFFF';
+
+        if (showTimestamps) {
+          const ts = document.createElement('span');
+          ts.className = 'text-slate-400 mr-1.5 text-[0.9em]';
+          ts.textContent = `[${msg.time}]`;
+          line.appendChild(ts);
+        }
+
+        const pColor = useClassColors && CLASS_META[msg.classKey]
+          ? CLASS_META[msg.classKey].color
+          : (CHANNEL_COLORS[msg.channel] || '#FFFFFF');
+
+        const badge = (mode==='demo' && msg.player && managersSet.has(msg.player)) ? '👑 ' : '';
+        if (msg.cloudId && msg.authorUid) line.title='Firebase UID: '+msg.authorUid;
+
+        if (msg.channel === 'say' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}]`;
+          line.appendChild(pName);
+          line.appendChild(document.createTextNode(' 說：'));
+        } else if (msg.channel === 'yell' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}]`;
+          line.appendChild(pName);
+          line.appendChild(document.createTextNode(' 大喊：'));
+        } else if (msg.channel === 'emote' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `${badge}${msg.player} `;
+          line.appendChild(pName);
+        } else if (msg.channel === 'loot' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}] `;
+          line.appendChild(pName);
+        } else if (msg.channel === 'combat') {
+          line.appendChild(document.createTextNode('[戰鬥] '));
+        } else if (msg.channel !== 'system') {
+          line.appendChild(document.createTextNode(`${CHANNEL_LABELS[msg.channel] || ''} `));
+          if (msg.player) {
+            const pName = document.createElement('span');
+            pName.style.color = pColor;
+            pName.textContent = `[${badge}${msg.player}]`;
+            line.appendChild(pName);
+            line.appendChild(document.createTextNode('：'));
+          }
+        }
+
+        line.appendChild(document.createTextNode(msg.text || ''));
+        if(msg.cloudPending)line.appendChild(document.createTextNode(' [儲存中…]'));
+        if (msg.itemLink) {
+          const linkEl = createItemLinkElement(msg.itemLink);
+          if (linkEl) line.appendChild(linkEl);
+        }
+        if (msg.afterText) {
+          line.appendChild(document.createTextNode(msg.afterText));
+        }
+
+        chatMessagesEl.appendChild(line);
+      });
+
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function addMessage(msgObj, ensureVisibleTab = null) {
+      if(mode==='none')return;
+      if(mode==='cloud'){
+        if(msgObj.cloudKind){
+          sendCloudMessage(msgObj,msgObj.cloudKind);
+          if(ensureVisibleTab)switchTab(ensureVisibleTab);
+          return;
+        }
+        if(msgObj.player&&['say','yell','guild','party','trade','emote','admin'].includes(msgObj.channel)){
+          sendCloudMessage(msgObj);
+          if(ensureVisibleTab)switchTab(ensureVisibleTab);
+          return;
+        }
+        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),...msgObj});refreshCloudMessages();
+      }else chatMessages.push({ time: getCurrentTime(), ...msgObj });
+      if (ensureVisibleTab && !msgObj.tabs.includes(activeTab)) {
+        switchTab(ensureVisibleTab);
+      } else {
+        renderMessages();
+      }
+    }
+
+    function switchTab(tabKey) {
+      if(mode==='none'&&tabKey==='admin'){showLoginPanel();return;}
+      if(mode==='cloud'&&tabKey==='admin'&&!isAdminUser()){showToast('管理員房間僅限已驗證的指定 Admin');return;}
+      activeTab = tabKey;
+      document.querySelectorAll('#chatTabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabKey);
+      });
+      statusTab.textContent = TAB_NAMES[tabKey] || tabKey;
+      renderMessages();
+    }
+
+    function updateChannelBadge() {
+      const map = {
+        say: { badge: '說：', status: '說 (/s)' },
+        yell: { badge: '大喊：', status: '大喊 (/y)' },
+        guild: { badge: '公會：', status: '公會 (/g)' },
+        party: { badge: '隊伍：', status: '隊伍 (/p)' },
+        trade: { badge: '交易：', status: '交易 (/2)' }
+      };
+      channelBadge.textContent = map[activeChannel].badge;
+      channelBadge.style.color = CHANNEL_COLORS[activeChannel];
+      statusChannel.textContent = map[activeChannel].status;
+      statusChannel.style.color = CHANNEL_COLORS[activeChannel];
+    }
+
+    // =========================================================================
+    // 6. Manager Limit (/w) & Room of Admin Logic
+    // =========================================================================
+    function logAdminAudit(text) {
+      addMessage({ channel: 'system', tabs: ['admin'], text: `[稽核紀錄] ${text}`, ...(mode==='cloud'&&isAdminUser()?{cloudKind:'audit'}:{}) });
+    }
+
+    function updateManagerBadge() {
+      if (isAdminUser(currentUserEmail) || isManagerUser(playerName, currentUserEmail)) {
+        mgrLimitBadge.textContent = `${isAdminUser(currentUserEmail) ? '👑 Admin' : '🛡 管理者'} (${playerName}) 免限制`;
+        mgrLimitBadge.style.color = '#FFD100';
+      } else if (managerState.mutedPlayers.has(mode==='cloud'?currentUserEmail:playerName)) {
+        mgrLimitBadge.textContent = `狀態：已靜音 (${playerName})`;
+        mgrLimitBadge.style.color = '#FF4040';
+      } else if (managerState.globalLimit !== null) {
+        const rem = Math.max(0, managerState.globalLimit - managerState.globalSent);
+        mgrLimitBadge.textContent = `剩餘額度：${rem}/${managerState.globalLimit}`;
+        mgrLimitBadge.style.color = rem === 0 ? '#FF4040' : '#FFD100';
+      } else {
+        mgrLimitBadge.textContent = '額度：無限制';
+        mgrLimitBadge.style.color = '#FF80FF';
+      }
+      updateAccountHeaderUI();
+    }
+
+    function updateRoomStatusBadges() {
+      roomLockBadge.textContent = roomLocked ? '🔒 已鎖定' : '🔓 已開放';
+      roomLockBadge.className = roomLocked
+        ? 'text-[10px] px-1.5 py-0.5 rounded bg-red-950/90 border border-red-500/60 text-red-300'
+        : 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/55 text-emerald-300';
+
+      slowModeBadge.textContent = slowMode ? '慢速: 開 (3s)' : '慢速: 關';
+      slowModeBadge.className = slowMode
+        ? 'text-[10px] px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/60 text-sky-300'
+        : 'text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-500/45 text-slate-300';
+    }
+
+    function renderSpeakerSelect() {
+      const names = new Set(SPEAKER_PRESETS.map(p => p.name));
+      managersSet.forEach(m => names.add(m));
+      const prev = playerName;
+      activeSpeakerSelect.innerHTML = '';
+      names.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = managersSet.has(name) ? `👑 ${name} (管理者)` : `👤 ${name} (一般玩家)`;
+        activeSpeakerSelect.appendChild(opt);
+      });
+      if (names.has(prev)) activeSpeakerSelect.value = prev;
+    }
+
+    function renderManagersUI() {
+      managersListContainer.innerHTML = '';
+      if (managersSet.size === 0) {
+        managersListContainer.innerHTML = '<span class="text-slate-400">目前無指派管理者</span>';
+      } else {
+        managersSet.forEach(name => {
+          const pill = document.createElement('span');
+          pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/70 border border-amber-500/50 text-amber-200';
+          pill.textContent='👑 '+name+' ';
+          const remove=document.createElement('button');remove.dataset.rmMgr=name;remove.className='text-red-300 hover:text-red-100 ml-1 cursor-pointer';remove.title='移除管理者';remove.textContent='✕';pill.appendChild(remove);
+          managersListContainer.appendChild(pill);
+        });
+        managersListContainer.querySelectorAll('button[data-rm-mgr]').forEach(btn => {
+          btn.addEventListener('click', () => removeManager(btn.dataset.rmMgr));
+        });
+      }
+      renderSpeakerSelect();
+      updateManagerBadge();
+    }
+
+    function addManager(target) {
+      if(!requireSession())return;
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: '[權限不足] 僅限 Admin (linkeiko59@gmail.com) 可新增管理者。'
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      const clean = (target || '').trim();
+      if (!clean) return;
+      if(mode==='cloud'){
+        const email=clean.toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast('正式 Manager 須輸入完整 Email');return;}
+        if(!roomReady)return showToast('雲端設定尚未載入');
+        cloud.setDoc(cloudRoomRef(),{managers:cloud.arrayUnion(email)},{merge:true}).then(()=>showToast('Manager 已同步')).catch(e=>cloudFail('新增 Manager',e));return;
+      }
+      const normalized = clean.includes('@') ? clean.toLowerCase() : clean;
+      if (managersSet.has(normalized)) {
+        showToast(`[${normalized}] 已經是管理者`);
+        return;
+      }
+      managersSet.add(normalized);
+      managerState.mutedPlayers.delete(normalized);
+      renderManagersUI();
+      renderMessages();
+      logAdminAudit(`${playerName} (${currentUserEmail}) 已將 [${normalized}] 新增為管理者 (Add Toward Managers)。`);
+      addMessage({
+        channel: 'system',
+        tabs: ['general', 'admin'],
+        text: `[管理員房間] 👑 玩家/信箱 [${normalized}] 已被指派為管理者，享有免除發言限制與管理權限。`
+      }, activeTab === 'admin' ? 'admin' : 'general');
+      showToast(`已新增管理者：${normalized}`);
+    }
+
+    function removeManager(target) {
+      if(!requireSession())return;
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: '[權限不足] 僅限 Admin (linkeiko59@gmail.com) 可移除管理者。'
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      const clean = (target || '').trim();
+      if (!managersSet.has(clean)) return;
+      if (clean.toLowerCase() === ADMIN_EMAIL) {
+        showToast('無法移除指定最高管理員 linkeiko59@gmail.com');
+        return;
+      }
+      if(mode==='cloud'){cloud.setDoc(cloudRoomRef(),{managers:cloud.arrayRemove(clean)},{merge:true}).then(()=>showToast('Manager 已移除')).catch(e=>cloudFail('移除 Manager',e));return;}
+      managersSet.delete(clean);
+      renderManagersUI();
+      renderMessages();
+      logAdminAudit(`${playerName} (${currentUserEmail}) 已移除 [${clean}] 的管理者權限。`);
+      showToast(`已移除管理者：${clean}`);
+    }
+
+    function checkManagerLimit(sender) {
+      if (isAdminUser(currentUserEmail) || isManagerUser(sender, currentUserEmail)) return true;
+
+      if (roomLocked) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: '[管理員房間] 發送失敗：聊天室目前已被鎖定，僅限 👑 管理者發言。'
+        }, 'general');
+        showToast('聊天室目前鎖定中！');
+        return false;
+      }
+      if (slowMode) {
+        const now = Date.now();
+        const prev = lastSpeakTime[sender] || 0;
+        if (now - prev < 3000) {
+          const wait = Math.ceil((3000 - (now - prev)) / 1000);
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'guild', 'party', 'admin'],
+            text: `[慢速模式] 發送過快！請等待 ${wait} 秒後再發言。`
+          });
+          showToast(`慢速模式：請等待 ${wait} 秒`);
+          return false;
+        }
+        lastSpeakTime[sender] = now;
+      }
+      if (managerState.mutedPlayers.has(mode==='cloud'?currentUserEmail:sender)||managerState.mutedPlayers.has(sender)) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：玩家 [${sender}] 目前已靜音。請輸入 /w unmute ${sender} 或 /w reset 解除。`
+        });
+        showToast(`[管理者限制] ${sender} 已被靜音`);
+        return false;
+      }
+      if (managerState.globalLimit !== null && managerState.globalSent >= managerState.globalLimit) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：已達全域發言上限（${managerState.globalSent}/${managerState.globalLimit}）。`
+        });
+        showToast('[管理者限制] 已達全域上限！');
+        return false;
+      }
+      const pLimit = managerState.playerLimits[sender];
+      const pSent = managerState.playerSent[sender] || 0;
+      if (pLimit !== undefined && pSent >= pLimit) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：玩家 [${sender}] 已達個人上限（${pSent}/${pLimit}）。`
+        });
+        showToast(`[管理者限制] ${sender} 已達個人上限！`);
+        return false;
+      }
+      return true;
+    }
+
+    function recordMessageSent(sender) {
+      managerState.globalSent += 1;
+      managerState.playerSent[sender] = (managerState.playerSent[sender] || 0) + 1;
+      updateManagerBadge();
+    }
+
+    // =========================================================================
+    // 7. Command Execution Engine
+    // =========================================================================
+    function executeInput(raw) {
+      if(!requireSession())return;
+      const text = (raw || '').trim();
+      if (!text) return;
+      if(mode==='cloud'&&text.length>MAX_TEXT){showToast('訊息最多 2000 字元');return;}
+      setLastCmd(text);
+
+      if (text.startsWith('/')) {
+        const parts = text.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const rest = parts.slice(1).join(' ');
+
+        if (cmd === '/clear') {
+          if(mode==='cloud'){chatMessages.filter(m=>m.tabs.includes(activeTab)&&m.cloudId).forEach(m=>hiddenCloud.add(m.cloudId));localMessages=localMessages.filter(m=>!m.tabs.includes(activeTab));refreshCloudMessages();showToast('已清除本機顯示，雲端紀錄仍保留');return;}
+          chatMessages = chatMessages.filter(m => !m.tabs.includes(activeTab));
+          renderMessages();
+          showToast(`已清空「${TAB_NAMES[activeTab]}」分頁訊息`);
+          return;
+        }
+        if (cmd === '/roll') {
+          const max = Math.max(2, parseInt(parts[1], 10) || 100);
+          const rolled = Math.floor(Math.random() * max) + 1;
+          addMessage({ channel: 'system', tabs: ['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll'}:{}) }, 'general');
+          return;
+        }
+        if (cmd === '/help') {
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'guild', 'party', 'admin'],
+            text: '可用指令：/s, /y, /g, /p, /2, /roll [上限], /emote, /w status|limit|mute|unmute|add|reset, /admin announce <訊息> | add <玩家> | lock | unlock | slow, /clear, /help'
+          });
+          return;
+        }
+        if (cmd === '/admin') {
+          if (!canRunAdminActions()) {
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[權限不足] /admin 指令僅限指定管理員 (${ADMIN_EMAIL}) 使用。`
+            }, 'general');
+            showToast('權限不足：僅限 Admin');
+            return;
+          }
+          const sub = (parts[1] || 'list').toLowerCase();
+          const arg = parts.slice(2).join(' ');
+          if (sub === 'announce') {
+            const msg = arg || '艾澤拉斯伺服器將於 15 分鐘後進行例行維護！';
+            addMessage({ channel: 'raid', tabs: ['general', 'guild', 'party', 'admin'], text: `[伺服器公告] ${msg}`, ...(mode==='cloud'?{cloudKind:'announcement'}:{}) }, 'general');
+            logAdminAudit(`${playerName} 發布公告：「${msg}」`);
+            showToast('已發布伺服器全頻公告');
+            return;
+          }
+          if (sub === 'add') {
+            addManager(parts[2] || '');
+            return;
+          }
+          if (sub === 'lock') {
+            if(mode==='cloud'){updateCloudRoom({roomLocked:true}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            roomLocked = true;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} 鎖定了聊天室。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理員房間] 聊天室已鎖定，僅限 👑 管理者發言。' });
+            return;
+          }
+          if (sub === 'unlock') {
+            if(mode==='cloud'){updateCloudRoom({roomLocked:false}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            roomLocked = false;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} 解鎖了聊天室。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理員房間] 聊天室已解鎖，恢復全員發言。' });
+            return;
+          }
+          if (sub === 'slow') {
+            if(mode==='cloud'){updateCloudRoom({slowMode:!slowMode}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            slowMode = !slowMode;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} ${slowMode ? '開啟' : '關閉'}了慢速模式 (3秒)。`);
+            return;
+          }
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'admin'],
+            text: `[管理員房間] 目前管理者：${Array.from(managersSet).join('、') || '無'}`
+          });
+          return;
+        }
+        if (cmd === '/w') {
+          const sub = (parts[1] || 'status').toLowerCase();
+          if (sub !== 'status' && !canRunModerationActions()) {
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[權限不足] /w ${sub} 指令僅限 Admin (${ADMIN_EMAIL}) 或 Manager 使用。`
+            }, 'general');
+            showToast('權限不足：僅限管理者');
+            return;
+          }
+          if (sub === 'add') {
+            addManager(parts[2] || '');
+            return;
+          }
+          if (sub === 'status') {
+            const gText = managerState.globalLimit === null
+              ? '無限制'
+              : `${managerState.globalSent}/${managerState.globalLimit}`;
+            const muteList = Array.from(managerState.mutedPlayers);
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[管理者限制] 全域額度：${gText} | 靜音名單：${muteList.length ? muteList.join('、') : '無'} | 管理者：${Array.from(managersSet).join('、')}`
+            });
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'reset') {
+            if(mode==='cloud')updateCloudRoom({mutedEmails:[]}).catch(e=>cloudFail('解除雲端靜音',e));
+            managerState.globalLimit = null;
+            managerState.globalSent = 0;
+            managerState.playerLimits = {};
+            managerState.playerSent = {};
+            managerState.mutedPlayers.clear();
+            logAdminAudit(`${playerName} 重置了所有 /w 管理者限制。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理者限制] 已重置所有發言限制、配額與靜音名單。' });
+            showToast('管理者限制已全部重置');
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'limit') {
+            if (parts[2] && parts[3] !== undefined && !isNaN(parseInt(parts[3], 10))) {
+              const max = Math.max(0, parseInt(parts[3], 10));
+              managerState.playerLimits[parts[2]] = max;
+              managerState.playerSent[parts[2]] = 0;
+              logAdminAudit(`${playerName} 設定 [${parts[2]}] 上限為 ${max} 則。`);
+              addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已設定 [${parts[2]}] 個人發言上限為 ${max} 則。` });
+              updateManagerBadge();
+              return;
+            }
+            if (parts[2] && !isNaN(parseInt(parts[2], 10))) {
+              const max = Math.max(0, parseInt(parts[2], 10));
+              managerState.globalLimit = max;
+              managerState.globalSent = 0;
+              logAdminAudit(`${playerName} 設定全域發言上限為 ${max} 則。`);
+              addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已設定全域發言上限為 ${max} 則。` });
+              updateManagerBadge();
+              return;
+            }
+            addMessage({ channel: 'system', tabs: ['general'], text: '[管理者限制] 請輸入 /w limit <數量> 或 /w limit <玩家> <數量>' });
+            return;
+          }
+          if (sub === 'mute') {
+            const target = parts[2] || playerName;
+            if(mode==='cloud'){const email=target.toLowerCase();if(!email.includes('@'))return showToast('正式靜音須指定 Email');updateCloudRoom({mutedEmails:cloud.arrayUnion(email)}).then(()=>showToast('雲端靜音設定已同步')).catch(e=>cloudFail('靜音設定',e));return;}
+            managerState.mutedPlayers.add(target);
+            logAdminAudit(`${playerName} 靜音了 [${target}]。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已靜音玩家 [${target}]。` });
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'unmute') {
+            const target = parts[2] || playerName;
+            if(mode==='cloud'){const email=target.toLowerCase();if(!email.includes('@'))return showToast('正式靜音須指定 Email');updateCloudRoom({mutedEmails:cloud.arrayRemove(email)}).then(()=>showToast('雲端靜音設定已同步')).catch(e=>cloudFail('靜音設定',e));return;}
+            managerState.mutedPlayers.delete(target);
+            logAdminAudit(`${playerName} 解除 [${target}] 靜音。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已解除 [${target}] 靜音。` });
+            updateManagerBadge();
+            return;
+          }
+          addMessage({ channel: 'system', tabs: ['general'], text: '[管理者限制] 子指令：status | limit | mute | unmute | add | reset' });
+          return;
+        }
+        if (cmd === '/emote' || cmd === '/e') {
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'emote', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/g' || cmd === '/guild') {
+          activeChannel = 'guild'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'guild', tabs: ['general', 'guild'], player: playerName, classKey: playerClass, text: rest }, 'guild');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/p' || cmd === '/party') {
+          activeChannel = 'party'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'party', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'party');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/s' || cmd === '/say') {
+          activeChannel = 'say'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'say', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/y' || cmd === '/yell') {
+          activeChannel = 'yell'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'yell', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/2' || cmd === '/trade') {
+          activeChannel = 'trade'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'trade', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+      }
+
+      // Regular message (e.g. "hi"): ALWAYS visible by switching to general if filtered out
+      if(mode==='cloud'&&activeTab==='admin'){
+        if(!isAdminUser())return showToast('權限不足');
+        addMessage({channel:'admin',tabs:['admin'],player:playerName,classKey:playerClass,text},'admin');return;
+      }
+      if (!checkManagerLimit(playerName)) return;
+      const targetTabs = ['general'];
+      if (activeChannel === 'guild') targetTabs.push('guild');
+      if (activeChannel === 'party') targetTabs.push('party');
+
+      addMessage({
+        channel: activeChannel,
+        tabs: targetTabs,
+        player: playerName,
+        classKey: playerClass,
+        text
+      }, targetTabs.includes(activeTab) ? null : 'general');
+      recordMessageSent(playerName);
+    }
+
+    function runAutoDemo() {
+      if(!requireSession())return;
+      if(mode==='cloud'){showToast('請切換至本機測試模式執行自動展示，避免寫入正式聊天');return;}
+      switchTab('general');
+      showToast('正在自動展示所有功能...');
+      setLastCmd('自動展示模擬 (進行中)');
+      const steps = [
+        () => executeInput('/g 大家準備好了嗎？馬上開團！'),
+        () => executeInput('/p 坦克就位，補師滿魔。'),
+        () => executeInput('/roll 100'),
+        () => executeInput('/w status'),
+        () => executeInput('/admin announce 冰冠城塞團本即將開放！'),
+        () => addMessage({ channel: 'loot', tabs: ['general', 'combat'], player: '薩爾', classKey: 'shaman', text: '獲得了戰利品：', itemLink: 'warglaive' }, 'general'),
+        () => {
+          showTooltip(null, ITEMS_DB.thunderfury, true);
+          setLastCmd('自動展示完成');
+          showToast('展示完成！點擊畫面任意處可關閉提示框');
+        }
+      ];
+      steps.forEach((fn, idx) => demoTimers.push(setTimeout(()=>{if(mode==='demo')fn();}, idx * 600)));
+    }
+
+    // =========================================================================
+    // 8. Event Listeners
+    // =========================================================================
+    loginSubmitBtn.addEventListener('click',()=>cloudLogin());
+    [loginEmailInput,loginNameInput,passwordInput].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')cloudLogin();}));
+    document.getElementById('googleCloudLogin').onclick=()=>cloudLogin('google');
+    document.getElementById('registerCloud').onclick=()=>cloudLogin('register');
+    document.getElementById('resetCloudPassword').onclick=()=>cloudLogin('reset');
+    quickLoginAdminBtn.addEventListener('click', () => {
+      loginEmailInput.value = ADMIN_EMAIL;
+      loginNameInput.value = '艾澤拉斯管理員';
+      performLogin(ADMIN_EMAIL, '艾澤拉斯管理員');
+    });
+    quickLoginPlayerBtn.addEventListener('click', () => {
+      loginEmailInput.value = 'player@azeroth.com';
+      loginNameInput.value = '珍娜';
+      performLogin('player@azeroth.com', '珍娜');
+    });
+    switchAccountBtn.addEventListener('click', async () => {
+      if(busyLogin){showLoginPanel();return;}
+      if(mode==='none'){
+        if(loginModal.hidden)showLoginPanel();else hideLoginPanel(true);
+        return;
+      }
+      if(mode==='cloud'&&cloudPending&&!confirm('有訊息正在儲存，仍要登出？'))return;
+      busyLogin=true;
+      try {
+        demoTimers.forEach(clearTimeout);demoTimers=[];
+        const previousEmail=currentUserEmail,previousName=playerName;
+        stopCloud();mode='none';currentUserEmail='';
+        chatMessages=createInitialMessages();activeTab='general';activeChannel='say';playerName='艾澤拉斯勇者';playerClass='paladin';
+        managersSet=new Set(['瓦里安','艾澤拉斯勇者',ADMIN_EMAIL]);
+        roomLocked=false;slowMode=false;managerState={globalLimit:null,globalSent:0,playerLimits:{},playerSent:{},mutedPlayers:new Set()};
+        lastSpeakTime={};
+        updateChannelBadge();updateRoomStatusBadges();renderManagersUI();switchTab('general');setCloudStatus('未登入 · 預覽');
+        if(cloud?.auth.currentUser)try{await cloud.signOut(cloud.auth);}catch(e){console.error(e);}
+        loginEmailInput.value=previousEmail;loginNameInput.value=previousName;passwordInput.value='';
+        loginErrorMsg.classList.add('hidden');showLoginPanel();
+      }finally{busyLogin=false;}
+    });
+
+    sendBtn.addEventListener('click', () => {
+      if(!requireSession())return;
+      executeInput(chatInput.value);
+      if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
+      chatInput.focus();
+    });
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if(!requireSession())return;
+        executeInput(chatInput.value);
+        if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
+      }
+    });
+
+    document.querySelectorAll('#chatTabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.quick-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.qtab));
+    });
+    document.querySelectorAll('.quick-cmd').forEach(btn => {
+      btn.addEventListener('click', () => executeInput(btn.dataset.cmd));
+    });
+    document.querySelectorAll('.quick-item').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = ITEMS_DB[btn.dataset.item];
+        if (item) showTooltip(null, item, true);
+      });
+    });
+
+    document.getElementById('btnRunAutoDemo').addEventListener('click', runAutoDemo);
+    document.getElementById('headerAutoDemoBtn').addEventListener('click', runAutoDemo);
+
+    document.getElementById('btnGenCombat').addEventListener('click', () => {
+      if(!requireSession())return;
+      if(mode==='cloud')return showToast('戰鬥模擬請在本機測試模式使用');
+      const dmg = Math.floor(Math.random() * 1800) + 900;
+      addMessage({ channel: 'combat', tabs: ['combat'], text: `你的「審判」對 拉格納羅斯 造成 ${dmg.toLocaleString()} 點神聖傷害 (致命一擊)。` }, 'combat');
+      setLastCmd('產生戰鬥記錄');
+    });
+
+    document.getElementById('btnTestLimitAlert').addEventListener('click', () => {
+      if(!requireSession())return;
+      if(mode==='cloud')return showToast('此模擬功能請在本機測試模式使用');
+      managerState.globalLimit = 1;
+      managerState.globalSent = 1;
+      playerName = '珍娜';
+      playerClass = 'mage';
+      managersSet.delete('珍娜');
+      renderManagersUI();
+      executeInput('測試超過管理者上限的訊息');
+    });
+
+    activeSpeakerSelect.addEventListener('change', (e) => {
+      if(mode!=='demo')return;
+      const name = e.target.value;
+      playerName = name;
+      const found = SPEAKER_PRESETS.find(p => p.name === name);
+      playerClass = found ? found.classKey : 'paladin';
+      updateManagerBadge();
+      showToast(`已切換發言者為：${managersSet.has(name) ? '👑 ' : ''}${name}`);
+    });
+
+    document.getElementById('btnToggleLock').addEventListener('click', () => {
+      executeInput(roomLocked ? '/admin unlock' : '/admin lock');
+    });
+    document.getElementById('btnToggleSlow').addEventListener('click', () => {
+      executeInput('/admin slow');
+    });
+    document.getElementById('btnAdminAnnounce').addEventListener('click', () => {
+      const msg = announceInput.value.trim() || '冰冠城塞團隊副本將於 10 分鐘後開始集合！';
+      executeInput(`/admin announce ${msg}`);
+      announceInput.value = '';
+    });
+    document.getElementById('btnAdminClearAll').addEventListener('click', () => {
+      if(!requireSession())return;
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: `[權限不足] 清空所有紀錄僅限指定管理員 (${ADMIN_EMAIL}) 操作。`
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      if(mode==='cloud'){clearCloudHistory();return;}
+      chatMessages = [];
+      logAdminAudit(`${playerName} (${currentUserEmail}) 清空了所有聊天紀錄。`);
+      renderMessages();
+      showToast('已清空所有聊天紀錄');
+    });
+    document.getElementById('btnAddManager').addEventListener('click', () => {
+      const target = newManagerInput.value.trim();
+      if (!target) {
+        showToast('請先輸入玩家名稱');
+        return;
+      }
+      addManager(target);
+      newManagerInput.value = '';
+    });
+    newManagerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btnAddManager').click();
+    });
+
+    document.getElementById('panelResetBtn').addEventListener('click', () => {
+      if(!requireSession())return;
+      if(mode==='cloud'){hiddenCloud.clear();localMessages=[];managerState.globalLimit=null;managerState.globalSent=0;managerState.playerLimits={};managerState.playerSent={};activeChannel='say';updateChannelBadge();updateManagerBadge();switchTab('general');refreshCloudMessages();showToast('已重置本機顯示與發言計數，不清除 Firebase');return;}
+      chatMessages = createInitialMessages();
+      managersSet = new Set(['瓦里安', '艾澤拉斯勇者']);
+      roomLocked = false;
+      slowMode = false;
+      managerState = { globalLimit: null, globalSent: 0, playerLimits: {}, playerSent: {}, mutedPlayers: new Set() };
+      playerName = '艾澤拉斯勇者';
+      playerClass = 'paladin';
+      activeChannel = 'say';
+      updateChannelBadge();
+      updateRoomStatusBadges();
+      renderManagersUI();
+      switchTab('general');
+      setLastCmd('已重置所有訊息與設定');
+      showToast('已恢復預設狀態');
+    });
+
+    // Menus
+    channelBadge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      channelMenu.classList.toggle('hidden');
+      emoteMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+    });
+    channelMenu.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeChannel = btn.dataset.ch;
+        updateChannelBadge();
+        channelMenu.classList.add('hidden');
+        chatInput.focus();
+      });
+    });
+
+    document.getElementById('btnEmotePicker').addEventListener('click', (e) => {
+      e.stopPropagation();
+      emoteMenu.classList.toggle('hidden');
+      channelMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+    });
+    emoteMenu.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        executeInput(`/emote ${btn.dataset.emote}`);
+        emoteMenu.classList.add('hidden');
+      });
+    });
+
+    settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsMenu.classList.toggle('hidden');
+      channelMenu.classList.add('hidden');
+      emoteMenu.classList.add('hidden');
+    });
+    settingsMenu.addEventListener('click', (e) => e.stopPropagation());
+
+    document.getElementById('opacitySliderTop').addEventListener('input', (e) => {
+      const val = e.target.value;
+      document.getElementById('opacityValTop').textContent = `${val}%`;
+      statusOpacity.textContent = `${val}%`;
+      chatMessagesEl.style.backgroundColor = `rgba(0, 0, 0, ${val / 100})`;
+    });
+    document.getElementById('fontSliderTop').addEventListener('input', (e) => {
+      const val = e.target.value;
+      document.getElementById('fontValTop').textContent = `${val}px`;
+      statusFont.textContent = `${val}px`;
+      chatMessagesEl.style.fontSize = `${val}px`;
+    });
+    document.getElementById('tsToggleTop').addEventListener('change', (e) => {
+      showTimestamps = e.target.checked;
+      renderMessages();
+    });
+    document.getElementById('ccToggleTop').addEventListener('change', (e) => {
+      useClassColors = e.target.checked;
+      renderMessages();
+    });
+
+    // Scroll buttons
+    document.getElementById('btnScrollUp').addEventListener('click', () => chatMessagesEl.scrollBy({ top: -120, behavior: 'smooth' }));
+    document.getElementById('btnScrollDown').addEventListener('click', () => chatMessagesEl.scrollBy({ top: 120, behavior: 'smooth' }));
+    document.getElementById('btnScrollBottom').addEventListener('click', () => chatMessagesEl.scrollTo({ top: chatMessagesEl.scrollHeight, behavior: 'smooth' }));
+    document.getElementById('btnQuickRoll').addEventListener('click', () => executeInput('/roll 100'));
+    document.getElementById('btnSocial').addEventListener('click', () => showToast('好友與公會名單（本機示範，非即時在線資料）'));
+
+    document.addEventListener('click', () => {
+      channelMenu.classList.add('hidden');
+      emoteMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+      hideTooltip();
+    });
+
+    examplePreviewBtn.addEventListener('click',()=>{
+      if(mode!=='cloud'||busyLogin)return;
+      setExamplePreview(!examplePreview);
+    });
+    retryCloudBtn.addEventListener('click',async()=>{
+      if(mode!=='cloud'||!cloudUser||busyLogin)return;
+      if(cloudPending&&!confirm('有訊息正在儲存，仍要重新連線？'))return;
+      busyLogin=true;
+      try{await enterCloud(cloudUser,playerName);}
+      catch(e){cloudFail('讀取重新連線',e);}
+      finally{busyLogin=false;}
+    });
+    closeLoginPanelBtn.addEventListener('click',()=>hideLoginPanel(true));
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!loginModal.hidden){hideLoginPanel(true);}
+    });
+
+    // Immediate Initial Render
+    updateChannelBadge();
+    updateRoomStatusBadges();
+    updateAccountHeaderUI();
+    renderManagersUI();
+    renderMessages();
+    hideLoginPanel();
+    setCloudStatus('未登入 · 預覽');
+    restoreChatSession();
   </script>
 </body>
 </html>
