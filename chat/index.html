@@ -369,6 +369,7 @@
               送出
             </button>
           </div>
+          <p id="composerStatus" role="status" aria-live="polite" hidden class="mt-1 px-1 text-xs break-words text-amber-200"></p>
         </div>
       </div>
 
@@ -587,6 +588,19 @@
     let cloudMessages = [], privateMessages = [], localMessages = [], hiddenCloud = new Set(), cloudStops = [];
     let cloudReady = false, privateReady = false, cloudGeneration = 0, busyLogin = false, clearing = false;
     let roomReady = false, cloudPending = 0, cloudErrors = [];
+    let composerTask = null;
+    const composerStatus = document.getElementById('composerStatus');
+    function setComposerStatus(message, error=false) {
+      composerStatus.hidden=!message;
+      composerStatus.textContent=message;
+      composerStatus.classList.toggle('text-rose-300',error);
+      composerStatus.classList.toggle('text-amber-200',!error);
+    }
+    function setComposerBusy(busy) {
+      sendBtn.disabled=busy;
+      sendBtn.textContent=busy?'儲存中…':'送出';
+      sendBtn.setAttribute('aria-busy',String(busy));
+    }
     let demoTimers = [];
     const pendingDeletes = new Set();
     let examplePreview = false;
@@ -634,6 +648,7 @@
       cloudStops.forEach(fn=>fn());cloudStops=[];
       cloudUser=null;cloudVerified=false;cloudReady=false;privateReady=false;roomReady=false;cloudPending=0;cloudErrors=[];
       cloudMessages=[];privateMessages=[];localMessages=[];hiddenCloud.clear();pendingDeletes.clear();
+      composerTask=null;setComposerBusy(false);setComposerStatus('');
       examplePreview=false;examplePreviewBtn.setAttribute('aria-pressed','false');examplePreviewBtn.textContent='範例紀錄';retryCloudBtn.hidden=true;
     }
     function refreshCloudMessages() {
@@ -677,26 +692,55 @@
       await cloud.setDoc(cloudRoomRef(),patch,{merge:true});
     }
     async function sendCloudMessage(msg,kind='message') {
-      if(mode!=='cloud'||!cloudUser||!cloudReady||!roomReady) {showToast('Firebase 尚未連線或權限不足，未儲存訊息。');if(msg.text)chatInput.value=msg.text;return;}
+      const reject = message => {setComposerStatus(message,true);showToast(message);return false;};
+      if(mode!=='cloud'||!cloudUser||!cloud?.auth?.currentUser||cloud.auth.currentUser.uid!==cloudUser.uid) {
+        return reject('尚未正式登入 Firebase；請登入後再送出，輸入內容不會清除。');
+      }
+      if(examplePreview)return reject('目前為範例紀錄，請返回正式聊天。');
       const privateRoom=kind==='audit'||msg.channel==='admin';
-      if(privateRoom&&(!isAdminUser()||!privateReady)) {showToast('管理員聊天室尚未授權或連線');return;}
+      if(privateRoom&&!isAdminUser())return reject('管理員聊天室僅限已驗證的指定 Admin。');
       const text=String(msg.text||'').trim();
-      if(!text||text.length>MAX_TEXT){showToast('訊息須為 1–2000 字元');return;}
+      if(!text||text.length>MAX_TEXT)return reject('訊息須為 1–2000 字元');
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)return reject('目前離線，尚未送出；請連線後重試。');
       const generation=cloudGeneration;
+      const collectionName=privateRoom?'admin_messages':'messages';
+      const path=basePath.join('/')+'/'+collectionName;
+      // Read listeners are independent from writes. Firebase Rules evaluate the
+      // actual write (including lock, mute, admin identity and document fields).
       const data={text,channel:privateRoom?(kind==='audit'?'system':'admin'):msg.channel,
-        player:String(playerName).slice(0,40),classKey:playerClass,authorUid:cloudUser.uid,kind,createdAt:cloud.serverTimestamp()};
-      cloudErrors=[];cloudPending++;setCloudStatus('Firebase：正在儲存 '+cloudPending+' 則訊息…');
+        player:String(playerName||'玩家').slice(0,40),classKey:playerClass,authorUid:cloudUser.uid,kind,createdAt:cloud.serverTimestamp()};
+      cloudPending++;
+      setCloudStatus('Firebase：正在儲存 '+cloudPending+' 則訊息…');
+      setComposerStatus('正在送出至 Firebase…');
+      const waiting=setTimeout(()=>{
+        if(generation===cloudGeneration){
+          setComposerStatus('尚未收到 Firebase 儲存確認，可能是網路連線問題。請稍候，勿重複送出。',true);
+          setCloudStatus('Firebase：等待伺服器確認');
+        }
+      },10000);
       try{
         await cloud.addDoc(cloudCollection(privateRoom),data);
-        if(generation!==cloudGeneration)return;
-        if(!cloudErrors.length)setCloudStatus(cloudPending>1?'Firebase：其他訊息仍在儲存…':'Firebase：文字已儲存並同步');
+        if(generation!==cloudGeneration)return false;
+        const historyReady=privateRoom?privateReady:cloudReady;
+        const status=historyReady?'Firebase：文字已儲存':'Firebase：文字已儲存，但聊天紀錄尚未連線';
+        setCloudStatus(cloudPending>1?'Firebase：其他訊息仍在儲存…':status);
+        setComposerStatus(historyReady?'留言已儲存至 Firebase。':'留言已儲存至 Firebase；聊天紀錄讀取尚未連線，請按「重新連線」。');
+        if(!historyReady)retryCloudBtn.hidden=false;
+        return true;
       }catch(e){
-        if(generation!==cloudGeneration)return;
-        cloudErrors.push(e.code||'error');cloudFail('寫入文字',e);
-        if (!chatInput.value.trim()) chatInput.value=text;
-        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+(e.code||'error')+'：'+e.message});
+        if(generation!==cloudGeneration)return false;
+        const code=e.code||'error';
+        cloudErrors.push(code);cloudFail('寫入 '+collectionName,e);
+        retryCloudBtn.hidden=false;
+        const hint=code.includes('permission-denied')?'請檢查 Firestore Rules 是否已發布，以及房間是否鎖定或帳號被禁言。':'請確認網路連線與 Firebase 設定。';
+        setComposerStatus('未儲存：'+code+' — '+(e.message||String(e))+'。'+hint+' 路徑：'+path,true);
+        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+code+'：'+e.message});
         refreshCloudMessages();
-      }finally{if(generation===cloudGeneration)cloudPending--;}
+        return false;
+      }finally{
+        clearTimeout(waiting);
+        if(generation===cloudGeneration)cloudPending--;
+      }
     }
     function canDeleteCloudMessage(msg) {
       if(mode!=='cloud'||examplePreview||!cloudUser||!msg.cloudId||msg.cloudPending||pendingDeletes.has(msg.cloudId))return false;
@@ -779,7 +823,7 @@
           await c.sendEmailVerification(cred.user);showToast('已寄送 Email 驗證信；管理員須驗證後重新登入');
         }else cred=await c.signInWithEmailAndPassword(c.auth,email,password);
         await enterCloud(cred.user,loginNameInput.value);
-      }catch(e){console.error('[Chat Firebase auth]',e);loginErrorMsg.textContent=(e.code||'error')+' — '+e.message;loginErrorMsg.classList.remove('hidden');showLoginPanel(false);}
+      }catch(e){console.error('[Chat Firebase auth]',e);const authHint=e.code==='auth/email-already-in-use'?'此 Email 已註冊，請按「正式登入 Firebase」或「重設密碼」。':e.code==='auth/invalid-credential'?'登入資料不正確；請確認 Firebase 密碼、原先的登入方式，或使用重設密碼。':'';loginErrorMsg.textContent=(e.code||'error')+' — '+(authHint||e.message);loginErrorMsg.classList.remove('hidden');showLoginPanel(false);}
       finally{busyLogin=false;}
     }
 
@@ -1242,14 +1286,14 @@
       if(mode==='none')return;
       if(mode==='cloud'){
         if(msgObj.cloudKind){
-          sendCloudMessage(msgObj,msgObj.cloudKind);
+          const result=sendCloudMessage(msgObj,msgObj.cloudKind);
           if(ensureVisibleTab)switchTab(ensureVisibleTab);
-          return;
+          return result;
         }
         if(msgObj.player&&['say','yell','guild','party','trade','emote','admin'].includes(msgObj.channel)){
-          sendCloudMessage(msgObj);
+          const result=sendCloudMessage(msgObj);
           if(ensureVisibleTab)switchTab(ensureVisibleTab);
-          return;
+          return result;
         }
         localMessages.push({time:getCurrentTime(),sortTime:Date.now(),...msgObj});refreshCloudMessages();
       }else chatMessages.push({ time: getCurrentTime(), ...msgObj });
@@ -1486,11 +1530,24 @@
     // =========================================================================
     // 7. Command Execution Engine
     // =========================================================================
+    function postSpokenMessage(msg, tab) {
+      const generation=cloudGeneration, sender=playerName;
+      const result=addMessage(msg,tab);
+      if(mode==='cloud'){
+        return Promise.resolve(result).then(ok=>{
+          if(ok&&generation===cloudGeneration)recordMessageSent(sender);
+          return Boolean(ok);
+        });
+      }
+      recordMessageSent(sender);
+      return true;
+    }
+
     function executeInput(raw) {
-      if(!requireSession())return;
+      if(!requireSession())return false;
       const text = (raw || '').trim();
-      if (!text) return;
-      if(mode==='cloud'&&text.length>MAX_TEXT){showToast('訊息最多 2000 字元');return;}
+      if (!text) return false;
+      if(mode==='cloud'&&text.length>MAX_TEXT){showToast('訊息最多 2000 字元');setComposerStatus('訊息最多 2000 字元',true);return false;}
       setLastCmd(text);
 
       if (text.startsWith('/')) {
@@ -1508,8 +1565,7 @@
         if (cmd === '/roll') {
           const max = Math.max(2, parseInt(parts[1], 10) || 100);
           const rolled = Math.floor(Math.random() * max) + 1;
-          addMessage({ channel: 'system', tabs: ['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll'}:{}) }, 'general');
-          return;
+          return addMessage({ channel: 'system', tabs: ['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll'}:{}) }, 'general');
         }
         if (cmd === '/help') {
           addMessage({
@@ -1533,10 +1589,11 @@
           const arg = parts.slice(2).join(' ');
           if (sub === 'announce') {
             const msg = arg || '艾澤拉斯伺服器將於 15 分鐘後進行例行維護！';
-            addMessage({ channel: 'raid', tabs: ['general', 'guild', 'party', 'admin'], text: `[伺服器公告] ${msg}`, ...(mode==='cloud'?{cloudKind:'announcement'}:{}) }, 'general');
-            logAdminAudit(`${playerName} 發布公告：「${msg}」`);
-            showToast('已發布伺服器全頻公告');
-            return;
+            const result=addMessage({ channel: 'raid', tabs: ['general', 'guild', 'party', 'admin'], text: `[伺服器公告] ${msg}`, ...(mode==='cloud'?{cloudKind:'announcement'}:{}) }, 'general');
+            const generation=cloudGeneration;
+            const finish=()=>{logAdminAudit(`${playerName} 發布公告：「${msg}」`);showToast('已發布伺服器全頻公告');};
+            if(mode==='cloud')return Promise.resolve(result).then(ok=>{if(ok&&generation===cloudGeneration)finish();return Boolean(ok);});
+            finish();return true;
           }
           if (sub === 'add') {
             addManager(parts[2] || '');
@@ -1657,72 +1714,59 @@
           return;
         }
         if (cmd === '/emote' || cmd === '/e') {
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'emote', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'general');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'emote', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
         if (cmd === '/g' || cmd === '/guild') {
           activeChannel = 'guild'; updateChannelBadge();
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'guild', tabs: ['general', 'guild'], player: playerName, classKey: playerClass, text: rest }, 'guild');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'guild', tabs: ['general', 'guild'], player: playerName, classKey: playerClass, text: rest }, 'guild');
         }
         if (cmd === '/p' || cmd === '/party') {
           activeChannel = 'party'; updateChannelBadge();
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'party', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'party');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'party', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'party');
         }
         if (cmd === '/s' || cmd === '/say') {
           activeChannel = 'say'; updateChannelBadge();
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'say', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'say', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
         if (cmd === '/y' || cmd === '/yell') {
           activeChannel = 'yell'; updateChannelBadge();
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'yell', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'yell', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
         if (cmd === '/2' || cmd === '/trade') {
           activeChannel = 'trade'; updateChannelBadge();
-          if (rest && checkManagerLimit(playerName)) {
-            addMessage({ channel: 'trade', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
-            recordMessageSent(playerName);
-          }
-          return;
+          if (!rest) return true;
+          if (!checkManagerLimit(playerName)) return false;
+          return postSpokenMessage({ channel: 'trade', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
       }
 
       // Regular message (e.g. "hi"): ALWAYS visible by switching to general if filtered out
       if(mode==='cloud'&&activeTab==='admin'){
-        if(!isAdminUser())return showToast('權限不足');
-        addMessage({channel:'admin',tabs:['admin'],player:playerName,classKey:playerClass,text},'admin');return;
+        if(!isAdminUser()){showToast('權限不足');return false;}
+        return addMessage({channel:'admin',tabs:['admin'],player:playerName,classKey:playerClass,text},'admin');
       }
-      if (!checkManagerLimit(playerName)) return;
+      if (!checkManagerLimit(playerName)) return false;
       const targetTabs = ['general'];
       if (activeChannel === 'guild') targetTabs.push('guild');
       if (activeChannel === 'party') targetTabs.push('party');
 
-      addMessage({
+      return postSpokenMessage({
         channel: activeChannel,
         tabs: targetTabs,
         player: playerName,
         classKey: playerClass,
         text
       }, targetTabs.includes(activeTab) ? null : 'general');
-      recordMessageSent(playerName);
     }
 
     function runAutoDemo() {
@@ -1788,18 +1832,36 @@
       }finally{busyLogin=false;}
     });
 
-    sendBtn.addEventListener('click', () => {
-      if(!requireSession())return;
-      executeInput(chatInput.value);
-      if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
-      chatInput.focus();
-    });
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        if(!requireSession())return;
-        executeInput(chatInput.value);
-        if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
+    async function submitComposer() {
+      if(composerTask||!requireSession())return;
+      const raw=chatInput.value;
+      if(!raw.trim())return;
+      const generation=cloudGeneration, task={};
+      composerTask=task;
+      setComposerBusy(true);
+      setComposerStatus('');
+      try{
+        const result=await executeInput(raw);
+        if(composerTask!==task||generation!==cloudGeneration)return;
+        // Keep the exact original input, including slash commands, unless it was accepted.
+        if(result!==false&&chatInput.value===raw)chatInput.value='';
+        if(result===false&&!composerStatus.textContent)setComposerStatus('未送出；請確認房間、發言限制或登入狀態。',true);
+      }catch(e){
+        if(composerTask===task&&generation===cloudGeneration){
+          cloudFail('送出訊息',e);
+          setComposerStatus('未送出：'+(e.code||'error')+' — '+(e.message||String(e)),true);
+        }
+      }finally{
+        if(composerTask===task){
+          composerTask=null;
+          setComposerBusy(false);
+          chatInput.focus();
+        }
       }
+    }
+    sendBtn.addEventListener('click',submitComposer);
+    chatInput.addEventListener('keydown', (e) => {
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitComposer();}
     });
 
     document.querySelectorAll('#chatTabs button').forEach(btn => {
@@ -2013,3 +2075,4 @@
   </script>
 </body>
 </html>
+
