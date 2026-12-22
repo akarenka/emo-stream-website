@@ -1,0 +1,79 @@
+// 將以下整段貼入現有 match /databases/{database}/documents { ... } 內。
+// 不要覆蓋 Pinboard、EmoStream、StreamPulse 的其他規則。
+// Firebase Rules v2；本聊天室使用獨立 artifacts/fantasy-chat 路徑。
+match /artifacts/fantasy-chat/public/data {
+  function chatSignedIn() {
+    return request.auth != null;
+  }
+  function chatVerified() {
+    return chatSignedIn() && request.auth.token.get('email_verified', false) == true;
+  }
+  function chatAdmin() {
+    return chatVerified()
+      && request.auth.token.get('email', '') == 'linkeiko59@gmail.com';
+  }
+  function chatSettingsPath() {
+    return /databases/$(database)/documents/artifacts/fantasy-chat/public/data/room_settings/main;
+  }
+  function chatManager() {
+    return chatAdmin() || (
+      chatVerified() && exists(chatSettingsPath())
+      && request.auth.token.get('email', '') in get(chatSettingsPath()).data.get('managers', [])
+    );
+  }
+  function chatCanSpeak() {
+    return chatManager() || (
+      !exists(chatSettingsPath()) || (
+        get(chatSettingsPath()).data.get('roomLocked', false) == false
+        && !(request.auth.token.get('email', '') in get(chatSettingsPath()).data.get('mutedEmails', []))
+      )
+    );
+  }
+  function chatMessageValid() {
+    let d = request.resource.data;
+    return d.keys().hasAll(['text','channel','player','classKey','authorUid','kind','createdAt'])
+      && d.keys().hasOnly(['text','channel','player','classKey','authorUid','kind','createdAt'])
+      && d.text is string && d.text.size() > 0 && d.text.size() <= 2000
+      && d.player is string && d.player.size() > 0 && d.player.size() <= 40
+      && d.classKey in ['warrior','paladin','hunter','rogue','priest','mage','warlock','druid','shaman','deathknight']
+      && d.authorUid == request.auth.uid
+      && d.createdAt == request.time;
+  }
+  match /messages/{messageId} {
+    allow read: if chatSignedIn();
+    allow create: if chatSignedIn() && chatCanSpeak() && chatMessageValid()
+      && (
+        (request.resource.data.kind == 'message'
+          && request.resource.data.channel in ['say','yell','guild','party','trade','emote'])
+        || (request.resource.data.kind == 'roll' && request.resource.data.channel == 'system')
+        || (chatAdmin() && request.resource.data.kind == 'announcement' && request.resource.data.channel == 'raid')
+      );
+    allow update: if false;
+    allow delete: if chatAdmin();
+  }
+  match /admin_messages/{messageId} {
+    allow read, delete: if chatAdmin();
+    allow create: if chatAdmin() && chatMessageValid()
+      && (
+        (request.resource.data.kind == 'message' && request.resource.data.channel == 'admin')
+        || (request.resource.data.kind == 'audit' && request.resource.data.channel == 'system')
+      );
+    allow update: if false;
+  }
+  function chatSettingsValid() {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['managers','roomLocked','slowMode','mutedEmails'])
+      && d.get('managers',[]) is list && d.get('managers',[]).size() <= 100
+      && d.get('mutedEmails',[]) is list && d.get('mutedEmails',[]).size() <= 500
+      && d.get('roomLocked',false) is bool && d.get('slowMode',false) is bool;
+  }
+  match /room_settings/main {
+    allow read: if chatSignedIn();
+    allow create: if chatAdmin() && chatSettingsValid();
+    allow update: if chatSettingsValid() && (
+      chatAdmin()
+      || (chatManager() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mutedEmails']))
+    );
+    allow delete: if chatAdmin();
+  }
+}
