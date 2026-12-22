@@ -329,6 +329,33 @@
             <button data-tab="admin" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-bold shrink-0 wow-text cursor-pointer" style="color: #FFD100;">👑 管理員</button>
           </div>
 
+          <section id="groupToolbar" hidden class="wow-frame rounded-md mt-1 mb-1 p-2 bg-black/70">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="groupToolbarLabel" class="text-amber-300 font-bold"></span>
+              <select id="groupSelect" aria-label="選擇公會或隊伍" class="bg-black border border-amber-500/40 text-amber-100 rounded p-1 flex-1 min-w-0"></select>
+              <button id="groupManage" type="button" class="wow-frame px-2 py-1 rounded text-amber-200">管理 / 加入</button>
+            </div>
+            <div id="groupAccessStatus" class="text-xs text-slate-300 mt-1" role="status"></div>
+          </section>
+          <section id="groupPanel" hidden class="wow-frame rounded-md mt-1 mb-2 p-3 bg-black/80 text-sm">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <strong class="text-amber-300">公會與隊伍</strong>
+              <button id="groupClose" type="button" class="wow-frame rounded px-2 py-1">關閉</button>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <label for="groupKind">類型</label>
+              <select id="groupKind" class="bg-black border border-amber-500/40 rounded p-1"><option value="guild">公會</option><option value="party">隊伍</option></select>
+              <input id="groupName" aria-label="新公會或隊伍名稱" maxlength="40" placeholder="輸入新名稱" class="min-w-0 flex-1 bg-black border border-amber-500/40 rounded p-1">
+              <button id="groupCreate" type="button" class="wow-frame rounded p-1.5 text-amber-200">建立</button>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <input id="groupCode" aria-label="邀請代碼" maxlength="20" placeholder="輸入邀請代碼" class="min-w-0 flex-1 bg-black border border-amber-500/40 rounded p-1">
+              <button id="groupApply" type="button" class="wow-frame rounded p-1.5 text-amber-200">申請加入</button>
+            </div>
+            <div id="groupActionStatus" role="status" aria-live="polite" class="mt-2 text-xs text-amber-200 break-words"></div>
+            <div id="groupDetails" class="mt-2 space-y-2"></div>
+          </section>
+
           <!-- Guaranteed Visible Message Container -->
           <div
             id="chat-messages"
@@ -613,10 +640,181 @@
       examplePreview=Boolean(active && mode==='cloud');
       examplePreviewBtn.setAttribute('aria-pressed',String(examplePreview));
       examplePreviewBtn.textContent=examplePreview?'返回正式聊天':'範例紀錄';
-      renderMessages();
+      renderGroupUI();renderMessages();
     }
     const basePath = ['artifacts','fantasy-chat','public','data'];
     const MAX_TEXT = 2000;
+    // Firebase private guilds/parties. Access is determined by Rules, never by display name.
+    const GROUP_TYPES=['guild','party'], PUBLIC_CHANNELS=['say','yell','trade','emote','system','raid'];
+    const groupEl=id=>document.getElementById(id);
+    const groupLabel=k=>k==='guild'?'公會':'隊伍';
+    const isGroup=k=>GROUP_TYPES.includes(k);
+    let groups=[], groupListReady=false, groupsError='', groupPanelOpen=false, groupBusy=false;
+    const selectedGroups={guild:null,party:null}, groupMessages={guild:[],party:[]}, groupReads={guild:false,party:false}, groupStops={guild:null,party:null}, groupEpoch={guild:0,party:0};
+    let groupListStop=null, requestStop=null, requestKey='', groupRequests=[];
+    function groupRef(id){return cloud.doc(cloud.db,...basePath,'groups',id);}
+    function groupCollection(id,part){return cloud.collection(cloud.db,...basePath,'groups',id,part);}
+    function currentGroup(kind){return groupListReady?groups.find(g=>g.id===selectedGroups[kind]&&g.kind===kind):null;}
+    function groupStatus(message,error=false){groupEl('groupActionStatus').textContent=message;groupEl('groupActionStatus').style.color=error?'#fda4af':'';}
+    function clearGroupListener(kind){
+      groupEpoch[kind]++;groupStops[kind]?.();groupStops[kind]=null;groupMessages[kind]=[];groupReads[kind]=false;
+    }
+    function stopRequests(){requestStop?.();requestStop=null;requestKey='';groupRequests=[];}
+    function stopGroups(){
+      groupListStop?.();groupListStop=null;GROUP_TYPES.forEach(k=>{clearGroupListener(k);selectedGroups[k]=null;});
+      stopRequests();groups=[];groupListReady=false;groupsError='';groupPanelOpen=false;groupBusy=false;
+      groupEl('groupCode').value='';groupEl('groupName').value='';groupStatus('');
+      groupEl('groupToolbar').hidden=true;groupEl('groupPanel').hidden=true;groupEl('groupDetails').replaceChildren();groupEl('groupSelect').replaceChildren();
+    }
+    function attachGroup(kind){
+      clearGroupListener(kind);
+      const g=currentGroup(kind);if(!g)return;
+      const generation=cloudGeneration, epoch=groupEpoch[kind];
+      const q=cloud.query(groupCollection(g.id,'messages'),cloud.orderBy('createdAt','desc'),cloud.limit(200));
+      groupStops[kind]=cloud.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+        if(generation!==cloudGeneration||epoch!==groupEpoch[kind]||currentGroup(kind)?.id!==g.id)return;
+        // Never revive private chat from an unconfirmed browser cache.
+        groupReads[kind]=!snap.metadata.fromCache;
+        groupMessages[kind]=groupReads[kind]?snap.docs.map(d=>{
+          const v=d.data({serverTimestamps:'estimate'}),ts=v.createdAt?.toMillis?.()||Date.now();
+          return {cloudId:'group/'+g.id+'/'+d.id,groupId:g.id,groupType:kind,authorUid:v.authorUid,sortTime:ts,time:new Date(ts).toTimeString().slice(0,5),channel:kind,tabs:[kind],player:v.player,classKey:v.classKey,text:v.text,cloudPending:d.metadata.hasPendingWrites};
+        }):[];
+        renderGroupUI();refreshCloudMessages();
+      },e=>{
+        if(generation!==cloudGeneration||epoch!==groupEpoch[kind])return;
+        groupMessages[kind]=[];groupReads[kind]=false;
+        renderGroupUI();refreshCloudMessages();cloudFail('讀取 '+groupLabel(kind)+'私密頻道',e);
+      });
+    }
+    function reconcileGroups(){
+      GROUP_TYPES.forEach(kind=>{
+        const list=groups.filter(g=>g.kind===kind),old=selectedGroups[kind];
+        if(!list.some(g=>g.id===old))selectedGroups[kind]=list[0]?.id||null;
+        if(old!==selectedGroups[kind]||(!groupStops[kind]&&selectedGroups[kind]))attachGroup(kind);
+      });
+      renderGroupUI();refreshCloudMessages();
+    }
+    function listenGroups(){
+      const generation=cloudGeneration;
+      const uid=cloudUser.uid;
+      cloudStops.push(cloud.onAuthStateChanged(cloud.auth,user=>{
+        if(generation===cloudGeneration&&user?.uid!==uid){stopGroups();refreshCloudMessages();}
+      }));
+      const q=cloud.query(cloud.collection(cloud.db,...basePath,'groups'),cloud.where('memberUids','array-contains',cloudUser.uid));
+      groupListStop=cloud.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+        if(generation!==cloudGeneration)return;
+        if(snap.metadata.fromCache){
+          groupListReady=false;groups=[];GROUP_TYPES.forEach(clearGroupListener);stopRequests();
+        }else{
+          groupListReady=true;groupsError='';
+          groups=snap.docs.filter(d=>!d.metadata.hasPendingWrites).map(d=>({...d.data(),id:d.id})).filter(g=>Array.isArray(g.memberUids)&&g.memberUids.includes(cloudUser.uid)).sort((a,b)=>a.name.localeCompare(b.name));
+        }
+        reconcileGroups();
+      },e=>{
+        if(generation!==cloudGeneration)return;
+        groupListReady=false;groups=[];groupsError=e.code||'error';GROUP_TYPES.forEach(clearGroupListener);stopRequests();reconcileGroups();cloudFail('讀取 公會/隊伍會員資格',e);
+      });
+    }
+    function selectGroup(kind,id){
+      selectedGroups[kind]=id;groupStatus('');attachGroup(kind);renderGroupUI();refreshCloudMessages();
+    }
+    function openGroupPanel(kind){
+      if(mode!=='cloud'){if(mode==='none')showLoginPanel();else showToast('正式登入後可使用 Firebase 公會與隊伍；本機測試仍保留原有頻道');return;}
+      groupPanelOpen=true;switchTab(isGroup(kind)?kind:'guild');groupEl('groupKind').value=activeTab;renderGroupUI();
+    }
+    function groupButton(label,fn){const b=document.createElement('button');b.type='button';b.className='wow-frame rounded px-2 py-1 text-xs text-amber-200';b.textContent=label;b.disabled=groupBusy;b.addEventListener('click',fn);return b;}
+    function groupText(text,cls=''){const e=document.createElement('div');e.className=cls;e.textContent=text;return e;}
+    function watchRequests(g){
+      const key=g&&g.ownerUid===cloudUser?.uid&&groupPanelOpen?g.id:'';
+      if(key===requestKey)return;
+      stopRequests();if(!key)return;
+      requestKey=key;const generation=cloudGeneration;
+      requestStop=cloud.onSnapshot(groupCollection(key,'join_requests'),{includeMetadataChanges:true},snap=>{
+        if(generation!==cloudGeneration||key!==requestKey)return;
+        groupRequests=snap.metadata.fromCache?[]:snap.docs.map(d=>({id:d.id,...d.data()}));renderGroupUI();
+      },e=>{if(generation!==cloudGeneration||key!==requestKey)return;groupRequests=[];groupStatus('讀取申請失敗：'+(e.code||e.message),true);});
+    }
+    function renderGroupUI(){
+      const visible=mode==='cloud'&&isGroup(activeTab)&&!examplePreview, kind=isGroup(activeTab)?activeTab:'guild',g=currentGroup(kind);
+      groupEl('groupToolbar').hidden=!visible;groupEl('groupPanel').hidden=!visible||!groupPanelOpen;
+      if(!visible){stopRequests();return;}
+      const select=groupEl('groupSelect');select.replaceChildren();
+      const list=groups.filter(x=>x.kind===kind);
+      if(!list.length){const o=document.createElement('option');o.textContent='尚未加入'+groupLabel(kind);o.value='';select.append(o);}
+      list.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;select.append(o);});
+      select.value=g?.id||'';select.disabled=!groupListReady||!list.length;
+      groupEl('groupToolbarLabel').textContent='🔒 '+groupLabel(kind);
+      groupEl('groupAccessStatus').textContent=groupsError?'會員讀取失敗：'+groupsError:!groupListReady?'等待 Firebase 確認會員資格…':!g?'僅限獲准成員閱讀，請建立或申請加入。':g.memberUids.length+' 位成員 · '+(groupReads[kind]?'私密頻道已同步':'等待私密紀錄連線…');
+      groupEl('groupKind').value=kind;
+      ['groupCreate','groupApply'].forEach(id=>groupEl(id).disabled=groupBusy||!groupListReady);
+      watchRequests(g);const details=groupEl('groupDetails');details.replaceChildren();
+      if(!groupPanelOpen||!g)return;
+      const owner=g.ownerUid===cloudUser.uid;
+      const codeLine=groupText('邀請代碼：'+g.id,'text-xs text-slate-300 break-all');details.append(codeLine);
+      details.append(groupButton('複製邀請代碼',async()=>{try{await navigator.clipboard.writeText(g.id);groupStatus('代碼已複製，請私下交給朋友。');}catch{groupStatus('請選取上方代碼並手動複製。');}}));
+      details.append(groupText('成員（'+g.memberUids.length+'/'+(kind==='guild'?100:20)+'）','text-amber-300 font-bold'));
+      const memberList=document.createElement('div');memberList.className='max-h-40 overflow-y-auto space-y-1';
+      g.memberUids.forEach(uid=>{
+        const row=document.createElement('div');row.className='flex items-center justify-between gap-2';
+        row.append(groupText((g.memberNames?.[uid]||'玩家')+(uid===g.ownerUid?' 👑 創建者':'')+(uid===cloudUser.uid?'（你）':'') ,'break-all'));
+        if(owner&&uid!==g.ownerUid)row.append(groupButton('移除',()=>{if(confirm('移除此成員？對方將無法再讀寫此頻道。'))groupOperation(()=>changeMember(g.id,uid,'remove'));}));
+        memberList.append(row);
+      });details.append(memberList);
+      if(!owner)details.append(groupButton('退出'+groupLabel(kind),()=>{if(confirm('確定退出？退出後將失去此頻道的讀寫權限。'))groupOperation(()=>changeMember(g.id,cloudUser.uid,'remove'));}));
+      if(owner){
+        details.append(groupText('加入申請（'+groupRequests.length+'）','text-amber-300 font-bold'));
+        if(!groupRequests.length)details.append(groupText('目前沒有待審核申請','text-xs text-slate-400'));
+        groupRequests.forEach(r=>{
+          const row=document.createElement('div');row.className='flex flex-wrap items-center gap-2';row.append(groupText(r.player||'玩家','break-all flex-1'));
+          row.append(groupButton('接受',()=>groupOperation(()=>changeMember(g.id,r.id,'approve'))),groupButton('拒絕',()=>groupOperation(()=>cloud.deleteDoc(cloud.doc(cloud.db,...basePath,'groups',g.id,'join_requests',r.id)))));details.append(row);
+        });
+      }
+    }
+    async function groupOperation(fn){
+      if(groupBusy||mode!=='cloud'||!cloudUser||!groupListReady)return;
+      if(navigator.onLine===false){groupStatus('目前離線，請重新連線。',true);return;}
+      const generation=cloudGeneration;groupBusy=true;groupStatus('正在寫入 Firebase…');renderGroupUI();
+      try{const result=await fn();if(generation===cloudGeneration)groupStatus(typeof result==='string'?result:'已儲存並同步。');}
+      catch(e){if(generation===cloudGeneration)groupStatus('未完成：'+(e.code?e.code+' — ':'')+(e.message||String(e)),true);}
+      finally{if(generation===cloudGeneration){groupBusy=false;renderGroupUI();}}
+    }
+    async function createGroup(){
+      const kind=groupEl('groupKind').value,name=groupEl('groupName').value.trim(),uid=cloudUser.uid;
+      if(!isGroup(kind)||!name||name.length>40)throw Error('名稱必須是 1–40 字元。');
+      const ref=await cloud.addDoc(cloud.collection(cloud.db,...basePath,'groups'),{name,kind,ownerUid:uid,memberUids:[uid],memberNames:{[uid]:String(playerName||'玩家').slice(0,40)},createdAt:cloud.serverTimestamp()});
+      groupEl('groupName').value='';return '已建立；邀請代碼：'+ref.id;
+    }
+    async function applyGroup(){
+      const id=groupEl('groupCode').value.trim(),uid=cloudUser.uid;
+      if(!/^[A-Za-z0-9]{20}$/.test(id))throw Error('邀請代碼應為 20 個英數字元。');
+      await cloud.setDoc(cloud.doc(cloud.db,...basePath,'groups',id,'join_requests',uid),{uid,player:String(playerName||'玩家').slice(0,40),createdAt:cloud.serverTimestamp()});
+      groupEl('groupCode').value='';return '加入申請已送出，等待創建者核准。';
+    }
+    async function changeMember(id,uid,action){
+      const ref=groupRef(id),request=cloud.doc(cloud.db,...basePath,'groups',id,'join_requests',uid);
+      await cloud.runTransaction(cloud.db,async tx=>{
+        const snap=await tx.get(ref);if(!snap.exists())throw Error('找不到群組');
+        const g=snap.data(),members=g.memberUids.slice(),names={...g.memberNames};
+        if(action==='approve'){
+          const req=await tx.get(request);if(!req.exists())throw Error('申請已不存在');
+          if(members.includes(uid))throw Error('已經是成員');
+          if(members.length>=(g.kind==='guild'?100:20))throw Error('成員已滿');
+          members.push(uid);names[uid]=req.data().player;tx.delete(request);
+        }else{if(uid===g.ownerUid)throw Error('創建者不可退出');if(!members.includes(uid))throw Error('已不在成員名單');members.splice(members.indexOf(uid),1);delete names[uid];}
+        tx.update(ref,{memberUids:members,memberNames:names});
+      });
+    }
+    window.addEventListener('offline',()=>{
+      if(mode!=='cloud')return;
+      groupListReady=false;groups=[];GROUP_TYPES.forEach(clearGroupListener);stopRequests();reconcileGroups();
+    });
+    groupEl('groupManage').addEventListener('click',()=>openGroupPanel(activeTab));
+    groupEl('groupClose').addEventListener('click',()=>{groupPanelOpen=false;renderGroupUI();});
+    groupEl('groupSelect').addEventListener('change',e=>{if(isGroup(activeTab))selectGroup(activeTab,e.target.value);});
+    groupEl('groupKind').addEventListener('change',e=>switchTab(e.target.value));
+    groupEl('groupCreate').addEventListener('click',()=>groupOperation(createGroup));
+    groupEl('groupApply').addEventListener('click',()=>groupOperation(applyGroup));
+
     function cloudFail(where, error) {
       const message = (error.code || 'error') + ': ' + (error.message || String(error));
       console.error('[Chat Firebase '+where+']', error);
@@ -645,6 +843,7 @@
     }
     function stopCloud() {
       cloudGeneration++;
+      stopGroups();
       cloudStops.forEach(fn=>fn());cloudStops=[];
       cloudUser=null;cloudVerified=false;cloudReady=false;privateReady=false;roomReady=false;cloudPending=0;cloudErrors=[];
       cloudMessages=[];privateMessages=[];localMessages=[];hiddenCloud.clear();pendingDeletes.clear();
@@ -653,26 +852,35 @@
     }
     function refreshCloudMessages() {
       if (mode!=='cloud') return;
-      chatMessages=[...cloudMessages,...privateMessages,...localMessages].filter(m=>!hiddenCloud.has(m.cloudId)).sort((a,b)=>(a.sortTime||0)-(b.sortTime||0));
+      chatMessages=[...cloudMessages,...privateMessages,...groupMessages.guild,...groupMessages.party,...localMessages].filter(m=>!hiddenCloud.has(m.cloudId)).sort((a,b)=>(a.sortTime||0)-(b.sortTime||0));
       renderMessages();
     }
     function cloudRoomRef(){return cloud.doc(cloud.db,...basePath,'room_settings','main');}
     function cloudCollection(privateRoom=false){return cloud.collection(cloud.db,...basePath,privateRoom?'admin_messages':'messages');}
     function readCloudMessages(privateRoom=false) {
       const generation=cloudGeneration;
-      const q=cloud.query(cloudCollection(privateRoom),cloud.orderBy('createdAt','desc'),cloud.limit(200));
-      const stop=cloud.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+      // The public query must explicitly exclude legacy guild/party messages.
+      const restrictions=privateRoom?[]:[cloud.where('channel','in',PUBLIC_CHANNELS)];
+      const q=cloud.query(cloudCollection(privateRoom),...restrictions,cloud.orderBy('createdAt','desc'),cloud.limit(200));
+      const subscribe=(query,fallback=false)=>cloud.onSnapshot(query,{includeMetadataChanges:true},snap=>{
         if (generation!==cloudGeneration||mode!=='cloud') return;
         const list=snap.docs.map(d=>{
           const v=d.data({serverTimestamps:'estimate'}),ts=v.createdAt?.toMillis?.()||Date.now();
-          const channel=v.channel, tabs=privateRoom?['admin']:(v.kind==='announcement'?['general','guild','party']:v.kind==='roll'?['general','guild','party']:channel==='guild'?['general','guild']:channel==='party'||channel==='emote'?['general','party']:['general']);
+          const channel=v.channel, tabs=privateRoom?['admin']:['general'];
           return {cloudId:(privateRoom?'admin/':'public/')+d.id, authorUid:v.authorUid, sortTime:ts,time:new Date(ts).toTimeString().slice(0,5),channel:privateRoom?(v.channel==='system'?'system':'admin'):channel,tabs,player:v.player,classKey:v.classKey,text:v.text,cloudPending:d.metadata.hasPendingWrites};
-        });
-        if(privateRoom){privateMessages=list;privateReady=!snap.metadata.fromCache;}else{cloudMessages=list;cloudReady=!snap.metadata.fromCache;}
+        }).sort((a,b)=>b.sortTime-a.sortTime).slice(0,200);
+        if(privateRoom){privateMessages=list;privateReady=!snap.metadata.fromCache;}else{cloudMessages=snap.metadata.fromCache?[]:list;cloudReady=!snap.metadata.fromCache;}
         refreshCloudMessages();
-        if(!privateRoom&&!cloudPending&&!cloudErrors.length) setCloudStatus(snap.metadata.fromCache?'Firebase：離線快取':'Firebase：已連線，即時同步');
-      },e=>{if(generation!==cloudGeneration)return;if(privateRoom)privateReady=false;else cloudReady=false;cloudErrors.push(e.code||'error');cloudFail('讀取 '+(privateRoom?'admin_messages':'messages'),e);});
-      cloudStops.push(stop);
+        if(!privateRoom&&!cloudPending&&!cloudErrors.length) setCloudStatus(snap.metadata.fromCache?'Firebase：離線快取':fallback?'Firebase：已連線（等待歷史排序索引）':'Firebase：已連線，即時同步');
+      },e=>{if(generation!==cloudGeneration)return;
+        if(!privateRoom&&!fallback&&e.code==='failed-precondition'){
+          // Single-field index fallback until the composite channel/createdAt index is ready.
+          cloudStops.push(subscribe(cloud.query(cloudCollection(false),...restrictions,cloud.limit(1000)),true));
+          return;
+        }
+        if(privateRoom)privateReady=false;else {cloudReady=false;cloudMessages=[];refreshCloudMessages();}
+        cloudErrors.push(e.code||'error');cloudFail('讀取 '+(privateRoom?'admin_messages':'messages'),e);});
+      cloudStops.push(subscribe(q));
     }
     function listenCloudRoom() {
       const generation=cloudGeneration;
@@ -703,11 +911,14 @@
       if(!text||text.length>MAX_TEXT)return reject('訊息須為 1–2000 字元');
       if(typeof navigator!=='undefined'&&navigator.onLine===false)return reject('目前離線，尚未送出；請連線後重試。');
       const generation=cloudGeneration;
-      const collectionName=privateRoom?'admin_messages':'messages';
+      const groupKind=msg.groupType||(isGroup(msg.channel)?msg.channel:null);
+      const group=groupKind?currentGroup(groupKind):null;
+      if(groupKind&&(!group||!groupListReady))return reject('你尚未獲准加入'+groupLabel(groupKind)+'；請建立或申請加入。訊息不會公開送出。');
+      const collectionName=group?'groups/'+group.id+'/messages':privateRoom?'admin_messages':'messages';
       const path=basePath.join('/')+'/'+collectionName;
       // Read listeners are independent from writes. Firebase Rules evaluate the
       // actual write (including lock, mute, admin identity and document fields).
-      const data={text,channel:privateRoom?(kind==='audit'?'system':'admin'):msg.channel,
+      const data={text,channel:group?groupKind:privateRoom?(kind==='audit'?'system':'admin'):msg.channel,
         player:String(playerName||'玩家').slice(0,40),classKey:playerClass,authorUid:cloudUser.uid,kind,createdAt:cloud.serverTimestamp()};
       cloudPending++;
       setCloudStatus('Firebase：正在儲存 '+cloudPending+' 則訊息…');
@@ -719,9 +930,9 @@
         }
       },10000);
       try{
-        await cloud.addDoc(cloudCollection(privateRoom),data);
+        await cloud.addDoc(group?groupCollection(group.id,'messages'):cloudCollection(privateRoom),data);
         if(generation!==cloudGeneration)return false;
-        const historyReady=privateRoom?privateReady:cloudReady;
+        const historyReady=group?groupReads[groupKind]:privateRoom?privateReady:cloudReady;
         const status=historyReady?'Firebase：文字已儲存':'Firebase：文字已儲存，但聊天紀錄尚未連線';
         setCloudStatus(cloudPending>1?'Firebase：其他訊息仍在儲存…':status);
         setComposerStatus(historyReady?'留言已儲存至 Firebase。':'留言已儲存至 Firebase；聊天紀錄讀取尚未連線，請按「重新連線」。');
@@ -734,7 +945,7 @@
         retryCloudBtn.hidden=false;
         const hint=code.includes('permission-denied')?'請檢查 Firestore Rules 是否已發布，以及房間是否鎖定或帳號被禁言。':'請確認網路連線與 Firebase 設定。';
         setComposerStatus('未儲存：'+code+' — '+(e.message||String(e))+'。'+hint+' 路徑：'+path,true);
-        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+code+'：'+e.message});
+        if(!group)localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+code+'：'+e.message});
         refreshCloudMessages();
         return false;
       }finally{
@@ -744,6 +955,7 @@
     }
     function canDeleteCloudMessage(msg) {
       if(mode!=='cloud'||examplePreview||!cloudUser||!msg.cloudId||msg.cloudPending||pendingDeletes.has(msg.cloudId))return false;
+      if(msg.groupId){const g=currentGroup(msg.groupType);return !!g&&g.id===msg.groupId&&groupReads[msg.groupType]&&(g.ownerUid===cloudUser.uid||msg.authorUid===cloudUser.uid);}
       const privateRoom=msg.cloudId.startsWith('admin/');
       return privateRoom ? isAdminUser() && privateReady : cloudReady && (isAdminUser() || msg.authorUid===cloudUser.uid);
     }
@@ -756,7 +968,7 @@
       renderMessages();
       setCloudStatus('Firebase：正在刪除留言…');
       try{
-        await cloud.deleteDoc(cloud.doc(cloud.db,...basePath,privateRoom?'admin_messages':'messages',id.slice(id.indexOf('/')+1)));
+        await cloud.deleteDoc(msg.groupId?cloud.doc(cloud.db,...basePath,'groups',msg.groupId,'messages',id.split('/')[2]):cloud.doc(cloud.db,...basePath,privateRoom?'admin_messages':'messages',id.slice(id.indexOf('/')+1)));
         if(generation!==cloudGeneration)return;
         setCloudStatus('Firebase：留言已刪除並同步');
         showToast('留言已永久刪除');
@@ -769,12 +981,12 @@
     }
     async function clearCloudHistory(){
       if(!isAdminUser()||clearing)return;
-      if(!confirm('確定永久刪除 Firebase 內所有聊天室文字（含管理員房間）？'))return;
+      if(!confirm('確定永久刪除 Firebase 綜合及管理員聊天室文字？不包含公會/隊伍私密紀錄。'))return;
       clearing=true;setCloudStatus('Firebase：正在清除歷史…');
       try{
         for(const privateRoom of [false,true]){
           while(true){
-            const page=await cloud.getDocsFromServer(cloud.query(cloudCollection(privateRoom),cloud.limit(200)));
+            const page=await cloud.getDocsFromServer(cloud.query(cloudCollection(privateRoom),...(privateRoom?[]:[cloud.where('channel','in',PUBLIC_CHANNELS)]),cloud.limit(200)));
             if(page.empty)break;
             const batch=cloud.writeBatch(cloud.db);page.docs.forEach(d=>batch.delete(d.ref));await batch.commit();
           }
@@ -796,7 +1008,7 @@
       activeSpeakerSelect.disabled=true;
       updateChannelBadge();updateRoomStatusBadges();renderManagersUI();switchTab('general');
       setCloudStatus('Firebase：連線 '+window.CHAT_FIREBASE_CONFIG.projectId+'…');
-      readCloudMessages(false);if(isAdminUser())readCloudMessages(true);listenCloudRoom();
+      readCloudMessages(false);if(isAdminUser())readCloudMessages(true);listenCloudRoom();listenGroups();
     }
     async function restoreChatSession(){
       if(mode!=='none'||busyLogin)return;
@@ -1184,7 +1396,7 @@
     function renderMessages() {
       chatMessagesEl.innerHTML = '';
       const displayed = examplePreview && mode==='cloud' ? createInitialMessages() : chatMessages;
-      const filtered = displayed.filter(m => m.tabs.includes(activeTab));
+      const filtered = displayed.filter(m => m.tabs.includes(activeTab) && (mode!=='cloud'||examplePreview||!m.groupId||currentGroup(m.groupType)?.id===m.groupId));
       if(examplePreview&&mode==='cloud'){
         const note=document.createElement('div');
         note.className='text-xs text-amber-300 border-b border-amber-500/25 pb-2 mb-2';
@@ -1195,7 +1407,9 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'text-slate-300 italic text-center py-8';
-        empty.textContent = `目前「${TAB_NAMES[activeTab]}」分頁沒有訊息。輸入訊息或點擊右側按鈕即可測試！`;
+        empty.textContent = mode==='cloud'&&isGroup(activeTab)&&!examplePreview
+          ? (!groupListReady?'等待 Firebase 確認會員資格…':!currentGroup(activeTab)?'尚未加入'+groupLabel(activeTab)+'，請點選「管理 / 加入」。':'目前沒有私密訊息，只有本群組成員能閱讀。')
+          : `目前「${TAB_NAMES[activeTab]}」分頁沒有訊息。輸入訊息或點擊右側按鈕即可測試！`;
         chatMessagesEl.appendChild(empty);
         return;
       }
@@ -1308,6 +1522,11 @@
       if(mode==='none'&&tabKey==='admin'){showLoginPanel();return;}
       if(mode==='cloud'&&tabKey==='admin'&&!isAdminUser()){showToast('管理員房間僅限已驗證的指定 Admin');return;}
       activeTab = tabKey;
+      if(mode==='cloud'){
+        if(isGroup(tabKey))activeChannel=tabKey;
+        else if(isGroup(activeChannel))activeChannel='say';
+        updateChannelBadge();renderGroupUI();
+      }
       document.querySelectorAll('#chatTabs button').forEach(b => {
         b.classList.toggle('active', b.dataset.tab === tabKey);
       });
@@ -1565,7 +1784,8 @@
         if (cmd === '/roll') {
           const max = Math.max(2, parseInt(parts[1], 10) || 100);
           const rolled = Math.floor(Math.random() * max) + 1;
-          return addMessage({ channel: 'system', tabs: ['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll'}:{}) }, 'general');
+          const groupType=mode==='cloud'&&isGroup(activeTab)?activeTab:null;
+          return addMessage({ channel: 'system', tabs: groupType?[groupType]:['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll',groupType}:{}) }, groupType||'general');
         }
         if (cmd === '/help') {
           addMessage({
@@ -1716,34 +1936,40 @@
         if (cmd === '/emote' || cmd === '/e') {
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
-          return postSpokenMessage({ channel: 'emote', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'general');
+          const groupType=mode==='cloud'&&isGroup(activeTab)?activeTab:null;
+          return postSpokenMessage({ channel: 'emote', tabs: groupType?[groupType]:['general', 'party'], player: playerName, classKey: playerClass, text: rest, ...(groupType?{groupType,cloudKind:'emote'}:{}) }, groupType||'general');
         }
         if (cmd === '/g' || cmd === '/guild') {
           activeChannel = 'guild'; updateChannelBadge();
+          if(mode==='cloud')switchTab('guild');
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
           return postSpokenMessage({ channel: 'guild', tabs: ['general', 'guild'], player: playerName, classKey: playerClass, text: rest }, 'guild');
         }
         if (cmd === '/p' || cmd === '/party') {
           activeChannel = 'party'; updateChannelBadge();
+          if(mode==='cloud')switchTab('party');
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
           return postSpokenMessage({ channel: 'party', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'party');
         }
         if (cmd === '/s' || cmd === '/say') {
           activeChannel = 'say'; updateChannelBadge();
+          if(mode==='cloud')switchTab('general');
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
           return postSpokenMessage({ channel: 'say', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
         if (cmd === '/y' || cmd === '/yell') {
           activeChannel = 'yell'; updateChannelBadge();
+          if(mode==='cloud')switchTab('general');
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
           return postSpokenMessage({ channel: 'yell', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
         }
         if (cmd === '/2' || cmd === '/trade') {
           activeChannel = 'trade'; updateChannelBadge();
+          if(mode==='cloud')switchTab('general');
           if (!rest) return true;
           if (!checkManagerLimit(playerName)) return false;
           return postSpokenMessage({ channel: 'trade', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
@@ -1759,6 +1985,7 @@
       const targetTabs = ['general'];
       if (activeChannel === 'guild') targetTabs.push('guild');
       if (activeChannel === 'party') targetTabs.push('party');
+      if(mode==='cloud'&&isGroup(activeChannel))targetTabs.splice(0,1);
 
       return postSpokenMessage({
         channel: activeChannel,
@@ -1984,6 +2211,7 @@
     channelMenu.querySelectorAll('button').forEach(btn => {
       btn.addEventListener('click', () => {
         activeChannel = btn.dataset.ch;
+        if(mode==='cloud')switchTab(isGroup(activeChannel)?activeChannel:'general');
         updateChannelBadge();
         channelMenu.classList.add('hidden');
         chatInput.focus();
@@ -2037,7 +2265,7 @@
     document.getElementById('btnScrollDown').addEventListener('click', () => chatMessagesEl.scrollBy({ top: 120, behavior: 'smooth' }));
     document.getElementById('btnScrollBottom').addEventListener('click', () => chatMessagesEl.scrollTo({ top: chatMessagesEl.scrollHeight, behavior: 'smooth' }));
     document.getElementById('btnQuickRoll').addEventListener('click', () => executeInput('/roll 100'));
-    document.getElementById('btnSocial').addEventListener('click', () => showToast('好友與公會名單（本機示範，非即時在線資料）'));
+    document.getElementById('btnSocial').addEventListener('click', () => openGroupPanel(activeTab));
 
     document.addEventListener('click', () => {
       channelMenu.classList.add('hidden');
@@ -2075,4 +2303,5 @@
   </script>
 </body>
 </html>
+
 
