@@ -1,0 +1,22 @@
+Add inside the existing match /databases/{database}/documents block. Do NOT replace your existing rules. Review any overlapping wildcard rules (Firestore allows access if ANY matching allow grants it).
+
+match /artifacts/pinboard-app/public/data/board_settings/layout {
+  allow read: if true;
+  allow create, update: if request.auth != null
+    && request.auth.token.email == "hayashirika05@gmail.com"
+    && request.auth.token.email_verified == true
+    && request.resource.data.keys().hasOnly(['theme','title','bg','accent','header','layout','snow','snowCount','snowSpeed','layers','updatedAt'])
+    && request.resource.data.theme in ['default','christmas','newyear','lunar','valentine','halloween','custom']
+    && request.resource.data.layout in ['grid','wide','compact','list']
+    && request.resource.data.title is string && request.resource.data.title.size() <= 120
+    && request.resource.data.bg.matches('^#[0-9a-fA-F]{6}$')
+    && request.resource.data.accent.matches('^#[0-9a-fA-F]{6}$')
+    && request.resource.data.header.matches('^#[0-9a-fA-F]{6}$')
+    && request.resource.data.snow is bool
+    && request.resource.data.get('snowCount',24) is int
+    && request.resource.data.get('snowCount',24) >= 0 && request.resource.data.get('snowCount',24) <= 100
+    && request.resource.data.get('snowSpeed',1) is number
+    && request.resource.data.get('snowSpeed',1) >= 0.25 && request.resource.data.get('snowSpeed',1) <= 4
+    && request.resource.data.get('layers',[]) is list && request.resource.data.get('layers',[]).size() <= 6
+    && request.resource.data.updatedAt is int;
+}
