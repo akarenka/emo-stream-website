@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔獸世界聊天介面 (WoW Chat UI) — 修復完整版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #090c12;
+      color: #ffffff;
+    }
+
+    .wow-text {
+      text-shadow: 1px 1px 1px #000000, 0 0 2px #000000;
+      line-height: 1.5;
+    }
+
+    .azeroth-bg {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(64, 199, 235, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(255, 128, 0, 0.15), transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(30, 58, 45, 0.35), transparent 55%),
+        linear-gradient(155deg, #0b111d 0%, #141925 48%, #0a0d13 100%);
+    }
+
+    .wow-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .wow-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .wow-scroll::-webkit-scrollbar-thumb {
+      background: rgba(199, 156, 110, 0.55);
+      border-radius: 9999px;
+    }
+    .wow-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 209, 0, 0.85);
+    }
+
+    .wow-frame {
+      border: 1px solid rgba(199, 156, 110, 0.58);
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.92),
+        inset 0 0 0 1px rgba(255, 215, 130, 0.12),
+        0 10px 28px rgba(0, 0, 0, 0.72);
+    }
+
+    .wow-tab {
+      background: rgba(16, 16, 22, 0.85);
+      border: 1px solid rgba(150, 125, 80, 0.42);
+      border-bottom: none;
+      color: #b8b8b8;
+      transition: all 0.15s ease;
+    }
+    .wow-tab:hover {
+      color: #ffd100;
+      background: rgba(42, 33, 18, 0.92);
+    }
+    .wow-tab.active {
+      background: rgba(0, 0, 0, 0.88);
+      color: #ffd100;
+      border-color: rgba(255, 209, 0, 0.85);
+      box-shadow: 0 -2px 10px rgba(255, 209, 0, 0.22), inset 0 1px 0 rgba(255, 230, 130, 0.35);
+    }
+
+    .wow-tooltip {
+      background: rgba(8, 12, 22, 0.97);
+      border: 1px solid #9ca3af;
+      box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0, 0, 0, 0.9);
+      z-index: 80;
+    }
+
+    .wow-btn {
+      background: linear-gradient(180deg, rgba(44, 35, 22, 0.92) 0%, rgba(18, 16, 14, 0.94) 100%);
+      border: 1px solid rgba(199, 156, 110, 0.52);
+      color: #ead8ae;
+      transition: all 0.14s ease;
+    }
+    .wow-btn:hover {
+      background: linear-gradient(180deg, rgba(72, 54, 28, 0.96) 0%, rgba(30, 24, 16, 0.96) 100%);
+      border-color: #ffd100;
+      color: #ffd100;
+      box-shadow: 0 0 8px rgba(255, 209, 0, 0.28);
+    }
+    .wow-btn:active {
+      transform: scale(0.97);
+    }
+
+    .wow-btn-primary {
+      background: linear-gradient(180deg, rgba(168, 112, 24, 0.95) 0%, rgba(92, 54, 10, 0.95) 100%);
+      border: 1px solid #ffd100;
+      color: #fff6d6;
+      box-shadow: 0 0 12px rgba(255, 196, 0, 0.25);
+    }
+    .wow-btn-primary:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 16px rgba(255, 209, 0, 0.45);
+    }
+
+    .item-link {
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .item-link:hover {
+      text-decoration: underline;
+      filter: brightness(1.22);
+    }
+  </style>
+</head>
+<body class="azeroth-bg min-h-screen w-full flex flex-col relative">
+  <!-- Top HUD Header -->
+  <header class="relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-amber-500/25 bg-black/45 backdrop-blur-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full border-2 border-amber-500/85 bg-gradient-to-br from-amber-700/75 to-black flex items-center justify-center shadow-lg">
+        <span class="text-amber-300 font-bold text-sm wow-text">W</span>
+      </div>
+      <div>
+        <h1 class="text-amber-300 font-bold text-sm sm:text-base tracking-wide wow-text">魔獸世界 — 艾澤拉斯聊天介面 (修復完整版)</h1>
+        <p class="text-xs text-slate-300/85 wow-text">暴風城・貿易區 | 支援 10 大職業色、傳說物品提示、/w 管理者限制與管理員房間</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 relative">
+      <!-- Logged-in Account & Role Indicator -->
+      <span id="cloudStatus" role="status" aria-live="polite" class="text-xs text-slate-200">尚未登入</span><div id="accountBadge" class="flex items-center gap-2 px-2.5 py-1 rounded wow-frame bg-black/80 text-xs">
+        <span id="accountRolePill" class="px-1.5 py-0.5 rounded font-bold bg-amber-950/90 border border-amber-500/60 text-amber-300">未登入</span>
+        <span id="accountEmailText" class="text-slate-200 max-w-[160px] truncate">—</span>
+      </div>
+      <button id="switchAccountBtn" class="wow-btn px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer wow-text" title="登出或切換帳號">
+        登出 / 切換帳號
+      </button>
+
+      <button id="headerAutoDemoBtn" class="wow-btn-primary px-3 py-1.5 rounded text-xs sm:text-sm font-bold cursor-pointer wow-text">
+        ▶ 一鍵執行全部功能展示
+      </button>
+      <div class="relative">
+        <button id="settingsBtn" class="wow-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold cursor-pointer wow-text">
+          ⚙ 設定
+        </button>
+        <div id="settingsMenu" class="hidden absolute right-0 top-full mt-2 w-64 rounded-lg wow-frame bg-black/95 p-3 text-xs space-y-3 z-50">
+          <div class="text-amber-300 font-bold border-b border-amber-500/30 pb-1">介面外觀設定</div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="opacitySliderTop" class="text-slate-200">背景透明度</label>
+              <span id="opacityValTop" class="text-amber-300">78%</span>
+            </div>
+            <input id="opacitySliderTop" type="range" min="25" max="95" value="78" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="fontSliderTop" class="text-slate-200">字體大小</label>
+              <span id="fontValTop" class="text-amber-300">14px</span>
+            </div>
+            <input id="fontSliderTop" type="range" min="12" max="20" value="14" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="tsToggleTop" type="checkbox" checked class="accent-amber-400 w-4 h-4 cursor-pointer" />
+            <span class="text-slate-200">顯示時間戳記</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="ccToggleTop" type="checkbox" checked class="accent-amber-400 w-4 h-4 cursor-pointer" />
+            <span class="text-slate-200">職業顏色顯示</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left Column: Chat Window -->
+    <section class="lg:col-span-7 flex flex-col w-full min-w-0">
+      <div class="flex items-end gap-1.5 w-full">
+        <!-- Side Utility Buttons -->
+        <div class="flex flex-col gap-1.5 pb-12 shrink-0 relative">
+          <button id="btnSocial" title="好友與公會名單" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
+          <div class="relative">
+            <button id="btnEmotePicker" title="表情動作選單 (/emote)" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" d="M9 10h.01M15 10h.01M8.5 14.5c1 1.5 2.3 2 3.5 2s2.5-.5 3.5-2" />
+              </svg>
+            </button>
+            <div id="emoteMenu" class="hidden absolute left-10 bottom-0 w-44 rounded wow-frame bg-black/95 p-1.5 text-xs z-40 space-y-1">
+              <div class="text-amber-300 font-bold px-2 py-0.5 border-b border-amber-500/30">快速表情動作</div>
+              <button data-emote="向大家敬禮。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/salute 敬禮</button>
+              <button data-emote="開心地跳起舞來！" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/dance 跳舞</button>
+              <button data-emote="向你揮手致意。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/wave 揮手</button>
+              <button data-emote="發出一陣響亮的戰吼！" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/roar 戰吼</button>
+              <button data-emote="大笑了起來。" class="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-[#FF8040] cursor-pointer">/laugh 大笑</button>
+            </div>
+          </div>
+
+          <button id="btnQuickRoll" title="快速骰子 (/roll 100)" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3" stroke-linejoin="round" />
+              <circle cx="9" cy="9" r="1.2" fill="currentColor" />
+              <circle cx="15" cy="15" r="1.2" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            </svg>
+          </button>
+
+          <div class="h-1"></div>
+
+          <button id="btnScrollUp" title="向上捲動" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+          <button id="btnScrollDown" title="向下捲動" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <button id="btnScrollBottom" title="捲動至最底" class="wow-btn w-8 h-8 rounded flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-7 7-7-7M19 13l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Chat Frame (Guaranteed Explicit Height) -->
+        <div class="flex flex-col flex-1 min-w-0">
+          <!-- Tabs -->
+          <div id="chatTabs" class="flex items-end gap-1 px-1 overflow-x-auto wow-scroll">
+            <button data-tab="general" class="wow-tab active px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">綜合</button>
+            <button data-tab="combat" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">戰鬥記錄</button>
+            <button data-tab="guild" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">公會</button>
+            <button data-tab="party" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-medium shrink-0 wow-text cursor-pointer">隊伍</button>
+            <button data-tab="admin" class="wow-tab px-3 py-1.5 rounded-t-md text-xs sm:text-sm font-bold shrink-0 wow-text cursor-pointer" style="color: #FFD100;">👑 管理員</button>
+          </div>
+
+          <!-- Guaranteed Visible Message Container -->
+          <div
+            id="chat-messages"
+            class="wow-frame flex-1 min-h-[380px] max-h-[600px] h-[480px] rounded-tr-lg rounded-b-lg p-3 overflow-y-auto wow-scroll select-text space-y-1.5 wow-text"
+            style="background-color: rgba(0, 0, 0, 0.78); font-size: 14px;"
+          ></div>
+
+          <!-- Input Bar -->
+          <div class="mt-2 flex items-center gap-1.5 relative">
+            <div class="relative">
+              <button
+                id="channelBadge"
+                class="wow-frame px-2.5 py-2 rounded text-xs sm:text-sm font-bold shrink-0 cursor-pointer wow-text"
+                style="background-color: rgba(0, 0, 0, 0.88); color: #FFFFFF;"
+                title="點擊切換發言頻道"
+              >
+                說：
+              </button>
+              <div id="channelMenu" class="hidden absolute bottom-full left-0 mb-1.5 w-32 rounded wow-frame bg-black/95 py-1 text-xs z-40">
+                <button data-ch="say" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FFFFFF;">說 (/s)</button>
+                <button data-ch="yell" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FF4040;">大喊 (/y)</button>
+                <button data-ch="guild" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #40FF40;">公會 (/g)</button>
+                <button data-ch="party" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #AAAAFF;">隊伍 (/p)</button>
+                <button data-ch="trade" class="w-full text-left px-3 py-1.5 hover:bg-white/10 wow-text cursor-pointer" style="color: #FEC1C0;">交易 (/2)</button>
+              </div>
+            </div>
+
+            <input
+              id="chatInput" aria-label="聊天訊息" maxlength="2000"
+              type="text"
+              placeholder="輸入訊息 (如 hi)，或 /g /p /y /2 /w status /w limit /w add /admin announce /roll /help ..."
+              class="wow-frame flex-1 rounded px-3 py-2 text-sm outline-none focus:border-amber-400 wow-text"
+              style="background-color: rgba(0, 0, 0, 0.86); color: #FFFFFF;"
+              autocomplete="off"
+            />
+
+            <button id="sendBtn" class="wow-btn px-4 py-2 rounded text-xs sm:text-sm font-semibold shrink-0 cursor-pointer wow-text">
+              送出
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="mt-3 wow-frame rounded-lg bg-black/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs wow-text">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>目前分頁：<strong id="statusTab" class="text-amber-300">綜合</strong></span>
+          <span>發言頻道：<strong id="statusChannel" class="text-white">說 (/s)</strong></span>
+          <span>字體：<strong id="statusFont" class="text-amber-300">14px</strong></span>
+          <span>透明度：<strong id="statusOpacity" class="text-amber-300">78%</strong></span>
+        </div>
+        <div class="truncate max-w-full">
+          最後指令：<strong id="statusLastCmd" class="text-[#1eff00]">系統初始化完成</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: All Functions & Admin Control Panel -->
+    <aside class="lg:col-span-5 w-full wow-frame rounded-lg bg-black/78 p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/35 pb-2">
+        <div>
+          <h2 class="text-amber-300 font-bold text-sm sm:text-base wow-text">全部功能總覽 &amp; 管理員控制面板</h2>
+          <p class="text-xs text-slate-300/80">一鍵測試頻道、/w 管理者限制、管理員房間與裝備連結。正式模式下房間鎖定、Email 靜音與 Manager 名單同步；發言額度及慢速間隔仍採本機控制。</p>
+        </div>
+        <button id="panelResetBtn" class="wow-btn px-2.5 py-1 rounded text-xs cursor-pointer">重置預設</button>
+      </div>
+
+      <!-- 1. Auto Demo & Combat -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">1. 自動展示模擬</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnRunAutoDemo" class="wow-btn-primary py-2 px-3 rounded text-xs font-bold cursor-pointer wow-text">
+            ▶ 一鍵執行全部功能展示
+          </button>
+          <button id="btnGenCombat" class="wow-btn py-2 px-3 rounded text-xs font-bold cursor-pointer wow-text">
+            ⚔ 產生戰鬥記錄
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Slash Commands -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">2. 斜線指令一鍵觸發</div>
+        <div class="grid grid-cols-3 gap-1.5 text-xs">
+          <button data-cmd="/roll 100" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer">/roll 100</button>
+          <button data-cmd="/g 今晚八點團本集合！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#40FF40]">/g 公會</button>
+          <button data-cmd="/p 坦克準備開怪了！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#AAAAFF]">/p 隊伍</button>
+          <button data-cmd="/y 為了艾澤拉斯！！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF4040]">/y 大喊</button>
+          <button data-cmd="/2 收購附魔卷軸與合劑" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FEC1C0]">/2 交易</button>
+          <button data-cmd="/emote 舉起聖光之盾歡呼！" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF8040]">/emote 動作</button>
+          <button data-cmd="/help" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FFFF00]">/help 說明</button>
+          <button data-cmd="/w status" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF80FF]">/w 狀態</button>
+          <button data-cmd="/clear" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-red-300">/clear 清空</button>
+        </div>
+      </div>
+
+      <!-- 3. Manager Limit (/w) Controls -->
+      <div class="space-y-2 border-t border-amber-500/25 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-[#FF80FF] uppercase tracking-wider">3. 管理者限制控制 (/w)</div>
+          <span id="mgrLimitBadge" class="text-[11px] px-2 py-0.5 rounded bg-black/75 border border-[#FF80FF]/45 text-[#FF80FF]">
+            額度：無限制
+          </span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+          <button data-cmd="/w status" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#FF80FF]">/w status</button>
+          <button data-cmd="/w limit 3" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-amber-300">上限設為 3</button>
+          <button data-cmd="/w mute 珍娜" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-red-300">靜音珍娜</button>
+          <button data-cmd="/w unmute 珍娜" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer text-[#1eff00]">解除珍娜靜音</button>
+          <button data-cmd="/w reset" class="quick-cmd wow-btn py-1.5 rounded cursor-pointer col-span-2 text-slate-200">/w reset 重置限制</button>
+          <button id="btnTestLimitAlert" class="wow-btn py-1.5 rounded cursor-pointer col-span-2 text-[#FF4040] border-red-500/45">⚡ 觸發上限警告測試</button>
+        </div>
+      </div>
+
+      <!-- 4. Room of Admin & Add Toward Managers -->
+      <div class="space-y-2.5 border-t border-amber-500/35 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-[#FFD100] uppercase tracking-wider">4. 👑 Room of Admin (管理員聊天室)</div>
+          <div class="flex items-center gap-1.5">
+            <span id="roomLockBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/55 text-emerald-300">🔓 已開放</span>
+            <span id="slowModeBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-500/45 text-slate-300">慢速: 關</span>
+          </div>
+        </div>
+
+        <!-- Active Speaker Switcher -->
+        <div class="flex items-center justify-between gap-2 bg-black/65 border border-amber-500/25 rounded px-2.5 py-1.5 text-xs">
+          <span class="text-slate-300 shrink-0">目前發言者：</span>
+          <select id="activeSpeakerSelect" aria-label="目前發言者" class="bg-black/95 border border-amber-500/50 rounded px-2 py-1 text-amber-300 text-xs outline-none cursor-pointer flex-1 max-w-[220px]"></select>
+        </div>
+
+        <!-- Room Lock / Slow Mode -->
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button id="btnToggleLock" class="wow-btn py-1.5 rounded cursor-pointer text-amber-200">🔒 鎖定 / 解鎖房間</button>
+          <button id="btnToggleSlow" class="wow-btn py-1.5 rounded cursor-pointer text-sky-300">⏱ 切換慢速模式 (3s)</button>
+        </div>
+
+        <!-- Server-Wide Announcement Input -->
+        <div class="flex gap-1.5">
+          <input
+            id="announceInput" aria-label="全頻公告" maxlength="1900"
+            type="text"
+            placeholder="輸入伺服器全頻公告訊息..."
+            class="wow-frame flex-1 rounded px-2 py-1 text-xs outline-none focus:border-amber-400 bg-black/85 text-white"
+          />
+          <button id="btnAdminAnnounce" class="wow-btn px-2.5 py-1 rounded text-xs text-[#FF7F00] cursor-pointer shrink-0">📢 公告</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button data-qtab="admin" class="quick-tab wow-btn py-1.5 rounded cursor-pointer text-[#FFD100]">檢視「管理員」稽核分頁</button>
+          <button id="btnAdminClearAll" class="wow-btn py-1.5 rounded cursor-pointer text-red-300">🧹 清空所有紀錄</button>
+        </div>
+
+        <!-- Add Toward Managers -->
+        <div class="space-y-1.5 bg-black/50 border border-amber-500/20 rounded p-2">
+          <div class="text-[11px] font-bold text-amber-200">🛡 新增管理者 (Add Toward Managers)</div>
+          <div class="flex gap-1.5">
+            <input
+              id="newManagerInput" aria-label="新增管理者 Email"
+              type="text"
+              placeholder="輸入玩家名稱 (例：珍娜)"
+              class="wow-frame flex-1 rounded px-2 py-1 text-xs outline-none focus:border-amber-400 bg-black/85 text-white"
+            />
+            <button id="btnAddManager" class="wow-btn-primary px-2.5 py-1 rounded text-xs font-bold cursor-pointer shrink-0">新增管理者</button>
+          </div>
+          <div id="managersListContainer" class="flex flex-wrap gap-1.5 pt-1 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- 5. Item Tooltip Previews -->
+      <div class="space-y-2 border-t border-amber-500/25 pt-3">
+        <div class="text-xs font-bold text-amber-200/90 uppercase tracking-wider">5. 傳說 / 史詩 / 精良裝備提示框</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+          <button data-item="thunderfury" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[雷霆之怒，逐風者的祝福之劍]</button>
+          <button data-item="warglaive" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[埃辛諾斯戰刃]</button>
+          <button data-item="sulfuras" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #FF8000;">[薩弗拉斯，炎魔拉格納羅斯之手]</button>
+          <button data-item="shadowfrost" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #A335EE;">[暗影之霜]</button>
+          <button data-item="eye_of_tempest" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #A335EE;">[風暴之眼]</button>
+          <button data-item="azure_band" class="quick-item wow-btn py-1.5 px-2 rounded text-left truncate cursor-pointer" style="color: #0070DD;">[湛藍守護者指環]</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Tooltip & Toast -->
+  <div id="itemTooltip" class="wow-tooltip hidden fixed rounded-md p-3 w-72 text-xs leading-relaxed wow-text"></div>
+  <div id="toastNotice" class="hidden fixed top-16 left-1/2 -translate-x-1/2 wow-frame bg-black/95 text-amber-300 text-xs px-4 py-2 rounded-md z-50 wow-text"></div>
+
+  <!-- Email Login Modal Gate -->
+  <div id="loginModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="wow-frame w-full max-w-md rounded-xl bg-gradient-to-b from-[#141925] to-[#090c12] p-6 space-y-5">
+      <div class="flex items-center gap-3 border-b border-amber-500/35 pb-3">
+        <div class="w-11 h-11 rounded-full border-2 border-amber-500/85 bg-gradient-to-br from-amber-700/75 to-black flex items-center justify-center shadow-lg shrink-0">
+          <span class="text-amber-300 font-bold text-lg wow-text">W</span>
+        </div>
+        <div>
+          <h2 class="text-amber-300 font-bold text-base wow-text">艾澤拉斯聊天室 — Email 登入</h2>
+          <p class="text-xs text-slate-300/85">正式登入後可同步聊天紀錄；本機測試模式不會寫入 Firebase。</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="loginEmailInput" class="block text-xs font-semibold text-amber-200 mb-1">電子信箱 (Email) *</label>
+          <input
+            id="loginEmailInput"
+            type="email"
+            placeholder="例如：linkeiko59@gmail.com"
+            class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white outline-none focus:border-amber-400"
+            autocomplete="email"
+          />
+        </div>
+        <div>
+          <label for="loginNameInput" class="block text-xs font-semibold text-amber-200 mb-1">角色名稱 (選填)</label>
+          <input
+            id="loginNameInput"
+            type="text"
+            placeholder="留空將依信箱自動帶入"
+            class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white outline-none focus:border-amber-400"
+          />
+        </div>
+        <div><label for="loginPasswordInput" class="block text-xs font-semibold text-amber-200 mb-1">Firebase 密碼</label><input id="loginPasswordInput" type="password" autocomplete="current-password" class="wow-frame w-full rounded px-3 py-2 text-sm bg-black/85 text-white" placeholder="輸入 Firebase 帳號密碼"></div>
+        <p id="loginErrorMsg" class="hidden text-xs text-red-400 font-semibold"></p>
+      </div>
+
+      <div class="space-y-2">
+        <button id="loginSubmitBtn" class="wow-btn-primary w-full py-2.5 rounded text-sm font-bold cursor-pointer wow-text">
+          正式登入 Firebase
+        </button>
+        <button id="googleCloudLogin" type="button" class="wow-btn w-full py-2 rounded text-sm">使用 Google 登入 Firebase</button>
+        <div class="grid grid-cols-2 gap-2 text-xs"><button id="registerCloud" class="wow-btn py-2 rounded" type="button">註冊帳號</button><button id="resetCloudPassword" class="wow-btn py-2 rounded" type="button">重設密碼</button></div>
+        <div class="text-xs text-slate-300">以下測試模式僅在本機執行，不會取得正式管理權限。</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button id="quickLoginAdminBtn" type="button" class="wow-btn py-1.5 px-2 rounded cursor-pointer text-amber-300 truncate">
+            👑 Admin 本機測試
+          </button>
+          <button id="quickLoginPlayerBtn" type="button" class="wow-btn py-1.5 px-2 rounded cursor-pointer text-slate-200 truncate">
+            👤 玩家本機測試
+          </button>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-400 bg-black/50 border border-amber-500/20 rounded p-2.5 leading-relaxed">
+        • 指定管理員：<span class="text-amber-300 font-semibold">linkeiko59@gmail.com</span>（正式模式須 Firebase 驗證 Email）<br />
+        • 其他信箱預設為一般玩家；正式模式的管理者依已驗證 Email 白名單確認。
+      </div>
+    </div>
+  </div>
+
+  <script src="./firebase-config.js"></script>
+  <script>
+    // =========================================================================
+    // 1. Explicit DOM Element Bindings (Zero undefined variables)
+    // =========================================================================
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const channelBadge = document.getElementById('channelBadge');
+    const channelMenu = document.getElementById('channelMenu');
+    const emoteMenu = document.getElementById('emoteMenu');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsMenu = document.getElementById('settingsMenu');
+    const itemTooltip = document.getElementById('itemTooltip');
+    const toastNotice = document.getElementById('toastNotice');
+
+    const statusTab = document.getElementById('statusTab');
+    const statusChannel = document.getElementById('statusChannel');
+    const statusFont = document.getElementById('statusFont');
+    const statusOpacity = document.getElementById('statusOpacity');
+    const statusLastCmd = document.getElementById('statusLastCmd');
+
+    const mgrLimitBadge = document.getElementById('mgrLimitBadge');
+    const roomLockBadge = document.getElementById('roomLockBadge');
+    const slowModeBadge = document.getElementById('slowModeBadge');
+    const activeSpeakerSelect = document.getElementById('activeSpeakerSelect');
+    const newManagerInput = document.getElementById('newManagerInput');
+    const managersListContainer = document.getElementById('managersListContainer');
+    const announceInput = document.getElementById('announceInput');
+
+    const loginModal = document.getElementById('loginModal');
+    const loginEmailInput = document.getElementById('loginEmailInput');
+    const loginNameInput = document.getElementById('loginNameInput');
+    const loginErrorMsg = document.getElementById('loginErrorMsg');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    const quickLoginAdminBtn = document.getElementById('quickLoginAdminBtn');
+    const quickLoginPlayerBtn = document.getElementById('quickLoginPlayerBtn');
+    const switchAccountBtn = document.getElementById('switchAccountBtn');
+    const accountRolePill = document.getElementById('accountRolePill');
+    const accountEmailText = document.getElementById('accountEmailText');
+
+    const ADMIN_EMAIL = 'linkeiko59@gmail.com';
+    let currentUserEmail = '';
+    let mode = 'none', cloudUser = null, cloudVerified = false, cloud = null, cloudPromise = null;
+    let cloudMessages = [], privateMessages = [], localMessages = [], hiddenCloud = new Set(), cloudStops = [];
+    let cloudReady = false, privateReady = false, cloudGeneration = 0, busyLogin = false, clearing = false;
+    let roomReady = false, cloudPending = 0, cloudErrors = [];
+    let demoTimers = [];
+    const cloudStatus = document.getElementById('cloudStatus');
+    const passwordInput = document.getElementById('loginPasswordInput');
+    const setCloudStatus = message => { cloudStatus.textContent = message; };
+    const basePath = ['artifacts','fantasy-chat','public','data'];
+    const MAX_TEXT = 2000;
+    function cloudFail(where, error) {
+      const message = (error.code || 'error') + ': ' + (error.message || String(error));
+      console.error('[Chat Firebase '+where+']', error);
+      setCloudStatus(where+'失敗 — '+message);
+      showToast(where+'失敗：'+message);
+    }
+    async function initCloud() {
+      if (cloud) return cloud;
+      if (!cloudPromise) cloudPromise=(async()=>{
+        const config=window.CHAT_FIREBASE_CONFIG;
+        if (!config || !config.apiKey || !config.projectId) throw Error('請先確認 firebase-config.js 的 Firebase Web App 設定');
+        const [appApi,authApi,dbApi]=await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        const app=appApi.initializeApp(config,'fantasy-chat');
+        const auth=authApi.getAuth(app), db=dbApi.getFirestore(app);
+        await authApi.setPersistence(auth,authApi.browserLocalPersistence);
+        cloud={...authApi,...dbApi,auth,db};
+        return cloud;
+      })().catch(e=>{cloudPromise=null;throw e;});
+      return cloudPromise;
+    }
+    function stopCloud() {
+      cloudGeneration++;
+      cloudStops.forEach(fn=>fn());cloudStops=[];
+      cloudUser=null;cloudVerified=false;cloudReady=false;privateReady=false;roomReady=false;cloudPending=0;cloudErrors=[];
+      cloudMessages=[];privateMessages=[];localMessages=[];hiddenCloud.clear();
+    }
+    function refreshCloudMessages() {
+      if (mode!=='cloud') return;
+      chatMessages=[...cloudMessages,...privateMessages,...localMessages].filter(m=>!hiddenCloud.has(m.cloudId)).sort((a,b)=>(a.sortTime||0)-(b.sortTime||0));
+      renderMessages();
+    }
+    function cloudRoomRef(){return cloud.doc(cloud.db,...basePath,'room_settings','main');}
+    function cloudCollection(privateRoom=false){return cloud.collection(cloud.db,...basePath,privateRoom?'admin_messages':'messages');}
+    function readCloudMessages(privateRoom=false) {
+      const generation=cloudGeneration;
+      const q=cloud.query(cloudCollection(privateRoom),cloud.orderBy('createdAt','desc'),cloud.limit(200));
+      const stop=cloud.onSnapshot(q,{includeMetadataChanges:true},snap=>{
+        if (generation!==cloudGeneration||mode!=='cloud') return;
+        const list=snap.docs.map(d=>{
+          const v=d.data({serverTimestamps:'estimate'}),ts=v.createdAt?.toMillis?.()||Date.now();
+          const channel=v.channel, tabs=privateRoom?['admin']:(v.kind==='announcement'?['general','guild','party']:v.kind==='roll'?['general','guild','party']:channel==='guild'?['general','guild']:channel==='party'||channel==='emote'?['general','party']:['general']);
+          return {cloudId:(privateRoom?'admin/':'public/')+d.id, authorUid:v.authorUid, sortTime:ts,time:new Date(ts).toTimeString().slice(0,5),channel:privateRoom?(v.channel==='system'?'system':'admin'):channel,tabs,player:v.player,classKey:v.classKey,text:v.text,cloudPending:d.metadata.hasPendingWrites};
+        });
+        if(privateRoom){privateMessages=list;privateReady=!snap.metadata.fromCache;}else{cloudMessages=list;cloudReady=!snap.metadata.fromCache;}
+        refreshCloudMessages();
+        if(!privateRoom&&!cloudPending&&!cloudErrors.length) setCloudStatus(snap.metadata.fromCache?'Firebase：離線快取':'Firebase：已連線，即時同步');
+      },e=>{if(generation!==cloudGeneration)return;if(privateRoom)privateReady=false;else cloudReady=false;cloudFail('讀取聊天',e);});
+      cloudStops.push(stop);
+    }
+    function listenCloudRoom() {
+      const generation=cloudGeneration;
+      cloudStops.push(cloud.onSnapshot(cloudRoomRef(),snap=>{
+        if(generation!==cloudGeneration)return;
+        const data=snap.data()||{};
+        managersSet=new Set(Array.isArray(data.managers)?data.managers:[]);
+        managersSet.add(ADMIN_EMAIL);
+        roomLocked=data.roomLocked===true;slowMode=data.slowMode===true;
+        managerState.mutedPlayers=new Set(Array.isArray(data.mutedEmails)?data.mutedEmails:[]);
+        roomReady=true;
+        updateRoomStatusBadges();renderManagersUI();
+      },e=>{roomReady=false;cloudFail('讀取管理設定',e);}));
+    }
+    async function updateCloudRoom(patch) {
+      if(!cloudUser||!roomReady) throw Error('尚未載入雲端管理設定');
+      await cloud.setDoc(cloudRoomRef(),patch,{merge:true});
+    }
+    async function sendCloudMessage(msg,kind='message') {
+      if(mode!=='cloud'||!cloudUser||!cloudReady||!roomReady) {showToast('Firebase 尚未連線或權限不足，未儲存訊息。');if(msg.text)chatInput.value=msg.text;return;}
+      const privateRoom=kind==='audit'||msg.channel==='admin';
+      if(privateRoom&&(!isAdminUser()||!privateReady)) {showToast('管理員聊天室尚未授權或連線');return;}
+      const text=String(msg.text||'').trim();
+      if(!text||text.length>MAX_TEXT){showToast('訊息須為 1–2000 字元');return;}
+      const generation=cloudGeneration;
+      const data={text,channel:privateRoom?(kind==='audit'?'system':'admin'):msg.channel,
+        player:String(playerName).slice(0,40),classKey:playerClass,authorUid:cloudUser.uid,kind,createdAt:cloud.serverTimestamp()};
+      cloudErrors=[];cloudPending++;setCloudStatus('Firebase：正在儲存 '+cloudPending+' 則訊息…');
+      try{
+        await cloud.addDoc(cloudCollection(privateRoom),data);
+        if(generation!==cloudGeneration)return;
+        if(!cloudErrors.length)setCloudStatus('Firebase：文字已儲存並同步');
+      }catch(e){
+        if(generation!==cloudGeneration)return;
+        cloudErrors.push(e.code||'error');cloudFail('寫入文字',e);
+        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),channel:'system',tabs:privateRoom?['admin']:['general'],text:'[未儲存] '+text+' — '+(e.code||'error')+'：'+e.message});
+        refreshCloudMessages();
+      }finally{if(generation===cloudGeneration)cloudPending--;}
+    }
+    async function clearCloudHistory(){
+      if(!isAdminUser()||clearing)return;
+      if(!confirm('確定永久刪除 Firebase 內所有聊天室文字（含管理員房間）？'))return;
+      clearing=true;setCloudStatus('Firebase：正在清除歷史…');
+      try{
+        for(const privateRoom of [false,true]){
+          while(true){
+            const page=await cloud.getDocsFromServer(cloud.query(cloudCollection(privateRoom),cloud.limit(200)));
+            if(page.empty)break;
+            const batch=cloud.writeBatch(cloud.db);page.docs.forEach(d=>batch.delete(d.ref));await batch.commit();
+          }
+        }
+        localMessages=[];hiddenCloud.clear();refreshCloudMessages();setCloudStatus('Firebase：歷史已清除');showToast('已清除雲端聊天紀錄');
+      }catch(e){cloudFail('清除歷史（可能部分完成）',e);}finally{clearing=false;}
+    }
+    async function enterCloud(user, rawName=''){
+      stopCloud();demoTimers.forEach(clearTimeout);demoTimers=[];
+      mode='cloud';cloudUser=user;
+      const token=await user.getIdTokenResult(true);
+      cloudVerified=token.claims.email_verified===true;
+      currentUserEmail=(user.email||'').toLowerCase();
+      playerName=(rawName.trim()||user.displayName||currentUserEmail.split('@')[0]||'玩家').slice(0,40);
+      playerClass='mage';activeChannel='say';activeTab='general';
+      managersSet=new Set([ADMIN_EMAIL]);roomLocked=false;slowMode=false;
+      managerState={globalLimit:null,globalSent:0,playerLimits:{},playerSent:{},mutedPlayers:new Set()};
+      chatMessages=[];loginModal.classList.add('hidden');passwordInput.value='';
+      activeSpeakerSelect.disabled=true;
+      updateChannelBadge();updateRoomStatusBadges();renderManagersUI();switchTab('general');
+      setCloudStatus('Firebase：連線 '+window.CHAT_FIREBASE_CONFIG.projectId+'…');
+      readCloudMessages(false);if(isAdminUser())readCloudMessages(true);listenCloudRoom();
+    }
+    async function cloudLogin(action='password'){
+      if(busyLogin)return;busyLogin=true;loginErrorMsg.classList.add('hidden');
+      try{
+        const c=await initCloud();
+        const email=loginEmailInput.value.trim(),password=passwordInput.value;
+        if(action==='reset'){await c.sendPasswordResetEmail(c.auth,email);showToast('若帳號存在，請查閱 Firebase 密碼重設郵件');return;}
+        let cred;
+        if(action==='google')cred=await c.signInWithPopup(c.auth,new c.GoogleAuthProvider());
+        else if(action==='register'){
+          cred=await c.createUserWithEmailAndPassword(c.auth,email,password);
+          await c.sendEmailVerification(cred.user);showToast('已寄送 Email 驗證信；管理員須驗證後重新登入');
+        }else cred=await c.signInWithEmailAndPassword(c.auth,email,password);
+        await enterCloud(cred.user,loginNameInput.value);
+      }catch(e){console.error('[Chat Firebase auth]',e);loginErrorMsg.textContent=(e.code||'error')+' — '+e.message;loginErrorMsg.classList.remove('hidden');}
+      finally{busyLogin=false;}
+    }
+
+    // =========================================================================
+    // 2. Constants & Item Database
+    // =========================================================================
+    const CHANNEL_COLORS = {
+      admin:'#FFD100',
+      guild: '#40FF40',
+      party: '#AAAAFF',
+      raid: '#FF7F00',
+      trade: '#FEC1C0',
+      general: '#FFFFFF',
+      say: '#FFFFFF',
+      yell: '#FF4040',
+      system: '#FFFF00',
+      loot: '#A335EE',
+      emote: '#FF8040',
+      combat: '#E5CC80'
+    };
+
+    const CHANNEL_LABELS = {
+      admin:'[管理員]',
+      guild: '[公會]',
+      party: '[隊伍]',
+      raid: '[團隊]',
+      trade: '[2. 交易]',
+      general: '[1. 一般]',
+      say: '說',
+      yell: '大喊',
+      system: '[系統]',
+      loot: '[戰利品]',
+      emote: '',
+      combat: '[戰鬥]'
+    };
+
+    const TAB_NAMES = {
+      general: '綜合',
+      combat: '戰鬥記錄',
+      guild: '公會',
+      party: '隊伍',
+      admin: '管理員'
+    };
+
+    const CLASS_META = {
+      warrior: { name: '戰士', color: '#C79C6E' },
+      paladin: { name: '聖騎士', color: '#F58CBA' },
+      hunter: { name: '獵人', color: '#ABD473' },
+      rogue: { name: '盜賊', color: '#FFF569' },
+      priest: { name: '牧師', color: '#FFFFFF' },
+      mage: { name: '法師', color: '#40C7EB' },
+      warlock: { name: '術士', color: '#9482C9' },
+      druid: { name: '德魯伊', color: '#FF7D0A' },
+      shaman: { name: '薩滿', color: '#0070DE' },
+      deathknight: { name: '死亡騎士', color: '#C41F3B' }
+    };
+
+    const ITEMS_DB = {
+      thunderfury: {
+        name: '雷霆之怒，逐風者的祝福之劍',
+        quality: '傳說',
+        ilvl: '物品等級 80',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '單手',
+        type: '劍',
+        damage: '44 - 115 傷害',
+        speed: '速度 1.90',
+        stats: ['+5 敏捷', '+8 耐力', '+8 火焰抗性', '+9 自然抗性'],
+        equip: '擊中時可能：以閃電衝擊敵人，造成300點自然傷害，並使目標攻擊速度降低20%。',
+        flavor: '「願風神之怒降臨於你。」'
+      },
+      warglaive: {
+        name: '埃辛諾斯戰刃',
+        quality: '傳說',
+        ilvl: '物品等級 156',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '主手',
+        type: '戰刃',
+        damage: '214 - 398 傷害',
+        speed: '速度 2.80',
+        stats: ['+22 敏捷', '+33 耐力', '+21 加速等級'],
+        equip: '裝備：對抗惡魔時攻擊強度提高200點。',
+        flavor: '「你們還沒有準備好！」'
+      },
+      sulfuras: {
+        name: '薩弗拉斯，炎魔拉格納羅斯之手',
+        quality: '傳說',
+        ilvl: '物品等級 80',
+        color: '#FF8000',
+        binding: '拾取後綁定',
+        slot: '雙手',
+        type: '鎚',
+        damage: '223 - 372 傷害',
+        speed: '速度 3.70',
+        stats: ['+12 力量', '+12 耐力', '+30 火焰抗性'],
+        equip: '擊中時可能：發射火球造成273至333點火焰傷害。',
+        flavor: '「讓火焰淨化一切！」'
+      },
+      shadowfrost: {
+        name: '暗影之霜',
+        quality: '史詩',
+        ilvl: '物品等級 264',
+        color: '#A335EE',
+        binding: '拾取後綁定',
+        slot: '雙手',
+        type: '斧',
+        damage: '925 - 1388 傷害',
+        speed: '速度 3.70',
+        stats: ['+145 力量', '+162 耐力', '+88 致命一擊等級'],
+        equip: '裝備：近戰攻擊有幾率凝聚冰霜暗影能量。',
+        flavor: '寒冰王座之巔所鍛造的禁忌武器。'
+      },
+      eye_of_tempest: {
+        name: '風暴之眼',
+        quality: '史詩',
+        ilvl: '物品等級 141',
+        color: '#A335EE',
+        binding: '拾取後綁定',
+        slot: '飾品',
+        type: '飾品',
+        stats: ['+38 智力', '+45 法術能量'],
+        equip: '使用：使你的法術致命一擊機率提高12%，持續15秒。',
+        flavor: '蘊含著暴風要塞核心的狂暴能量。'
+      },
+      azure_band: {
+        name: '湛藍守護者指環',
+        quality: '精良',
+        ilvl: '物品等級 115',
+        color: '#0070DD',
+        binding: '拾取後綁定',
+        slot: '手指',
+        type: '戒指',
+        stats: ['+18 耐力', '+24 智力', '+15 精神'],
+        equip: '裝備：每5秒恢復12點法力值。',
+        flavor: '藍龍軍團賦予盟友的守護信物。'
+      }
+    };
+
+    const SPEAKER_PRESETS = [
+      { name: '艾澤拉斯勇者', classKey: 'paladin' },
+      { name: '瓦里安', classKey: 'warrior' },
+      { name: '珍娜', classKey: 'mage' },
+      { name: '薩爾', classKey: 'shaman' },
+      { name: '希瓦娜斯', classKey: 'hunter' }
+    ];
+
+    // =========================================================================
+    // 3. Application State & Initial Sample Messages
+    // =========================================================================
+    function createInitialMessages() {
+      return [
+        { time: '09:45', channel: 'system', tabs: ['general', 'guild', 'party', 'admin'], text: '歡迎來到魔獸世界！已載入所有頻道、傳說裝備提示、/w 管理者限制與管理員房間。輸入 /help 查看指令。' },
+        { time: '09:45', channel: 'system', tabs: ['admin'], text: '[稽核紀錄] 系統已指派初始管理者：瓦里安、艾澤拉斯勇者。' },
+        { time: '09:46', channel: 'trade', tabs: ['general'], player: '珍娜', classKey: 'mage', text: '暴風城開門，前往達拉然/鐵爐堡，需要的密我！' },
+        { time: '09:46', channel: 'guild', tabs: ['general', 'guild'], player: '瓦里安', classKey: 'warrior', text: '今晚八點冰冠城塞拓荒團，目前缺一位遠程輸出。' },
+        { time: '09:47', channel: 'guild', tabs: ['general', 'guild'], player: '烏瑟', classKey: 'paladin', text: '我剛拿到 ', itemLink: 'eye_of_tempest', afterText: '，補量穩穩的！' },
+        { time: '09:48', channel: 'loot', tabs: ['general', 'combat'], player: '薩爾', classKey: 'shaman', text: '獲得了戰利品：', itemLink: 'thunderfury' },
+        { time: '09:48', channel: 'yell', tabs: ['general'], player: '阿薩斯', classKey: 'deathknight', text: '有人看見我的 ', itemLink: 'shadowfrost', afterText: ' 嗎？' },
+        { time: '09:49', channel: 'party', tabs: ['general', 'party'], player: '希瓦娜斯', classKey: 'hunter', text: '準備開王了，我先誤導給坦克。' },
+        { time: '09:50', channel: 'party', tabs: ['general', 'party'], player: '瑪法里恩', classKey: 'druid', text: '已上好回春術，我戴了 ', itemLink: 'azure_band', afterText: ' 回魔很夠。' },
+        { time: '09:51', channel: 'emote', tabs: ['general', 'party'], player: '索爾', classKey: 'shaman', text: '舉起 ', itemLink: 'sulfuras', afterText: ' 發出了震耳欲聾的戰吼！' },
+        { time: '09:51', channel: 'combat', tabs: ['combat'], text: '你的「烈焰震擊」對 奧妮克希亞 造成 1,428 點火焰傷害 (致命一擊)。' }
+      ];
+    }
+
+    let chatMessages = createInitialMessages();
+    let activeTab = 'general';
+    let activeChannel = 'say';
+    let showTimestamps = true;
+    let useClassColors = true;
+    let playerName = '艾澤拉斯勇者';
+    let playerClass = 'paladin';
+
+    let managersSet = new Set(['瓦里安', '艾澤拉斯勇者', ADMIN_EMAIL]);
+    let roomLocked = false;
+    let slowMode = false;
+    let lastSpeakTime = {};
+
+    let managerState = {
+      globalLimit: null,
+      globalSent: 0,
+      playerLimits: {},
+      playerSent: {},
+      mutedPlayers: new Set()
+    };
+
+    // =========================================================================
+    // 4. Core Helper Functions
+    // =========================================================================
+    function getCurrentTime() {
+      return new Date().toTimeString().slice(0, 5);
+    }
+
+    function setLastCmd(text) {
+      statusLastCmd.textContent = text;
+    }
+
+    function isAdminUser(email = currentUserEmail) {
+      return (email || '').trim().toLowerCase() === ADMIN_EMAIL && (mode==='demo'||(mode==='cloud'&&cloudVerified&&cloudUser?.email?.toLowerCase()===ADMIN_EMAIL));
+    }
+
+    function isManagerUser(name = playerName, email = currentUserEmail) {
+      if (isAdminUser(email)) return true;
+      const lowerEmail = (email || '').trim().toLowerCase();
+      return mode==='cloud' ? Boolean(cloudVerified&&lowerEmail&&managersSet.has(lowerEmail)) : managersSet.has(name) || (lowerEmail && managersSet.has(lowerEmail));
+    }
+
+    function canRunAdminActions() {
+      return isAdminUser(currentUserEmail);
+    }
+
+    function canRunModerationActions() {
+      return isAdminUser(currentUserEmail) || isManagerUser(playerName, currentUserEmail);
+    }
+
+    function updateAccountHeaderUI() {
+      if (!currentUserEmail) {
+        accountRolePill.textContent = '未登入';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-slate-900 border border-slate-500/50 text-slate-300';
+        accountEmailText.textContent = '—';
+        return;
+      }
+      accountEmailText.textContent = currentUserEmail;
+      if (isAdminUser(currentUserEmail)) {
+        accountRolePill.textContent = '👑 Admin';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-amber-950/95 border border-amber-400 text-amber-300';
+      } else if (isManagerUser(playerName, currentUserEmail)) {
+        accountRolePill.textContent = '🛡 Manager';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-sky-950/95 border border-sky-400 text-sky-300';
+      } else {
+        accountRolePill.textContent = 'Player';
+        accountRolePill.className = 'px-1.5 py-0.5 rounded font-bold bg-slate-900 border border-slate-500/60 text-slate-200';
+      }
+    }
+
+    function performLogin(rawEmail, rawName = '') {
+      if(busyLogin)return;stopCloud();if(cloud?.auth.currentUser)cloud.signOut(cloud.auth).catch(console.error);mode='demo';activeSpeakerSelect.disabled=false;chatMessages=createInitialMessages();managersSet=new Set(['瓦里安','艾澤拉斯勇者',ADMIN_EMAIL]);roomLocked=false;slowMode=false;managerState={globalLimit:null,globalSent:0,playerLimits:{},playerSent:{},mutedPlayers:new Set()};setCloudStatus('本機測試模式（不儲存 Firebase）');
+      const email = (rawEmail || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        loginErrorMsg.textContent = '請輸入有效的電子信箱地址（例如：linkeiko59@gmail.com）。';
+        loginErrorMsg.classList.remove('hidden');
+        return;
+      }
+      loginErrorMsg.classList.add('hidden');
+      currentUserEmail = email;
+
+      const customName = (rawName || '').trim();
+      if (customName) {
+        playerName = customName;
+      } else if (isAdminUser(email)) {
+        playerName = '艾澤拉斯管理員';
+      } else {
+        playerName = email.split('@')[0] || '冒險者';
+      }
+
+      if (isAdminUser(email)) {
+        managersSet.add(playerName);
+        playerClass = 'paladin';
+      } else {
+        playerClass = 'mage';
+      }
+
+      loginModal.classList.add('hidden');
+      updateAccountHeaderUI();
+      renderManagersUI();
+      renderMessages();
+
+      const roleLabel = isAdminUser(email)
+        ? '👑 Admin（管理員）'
+        : (isManagerUser(playerName, email) ? '🛡 Manager（管理者）' : 'Player（一般玩家）');
+      addMessage({
+        channel: 'system',
+        tabs: ['general', 'admin'],
+        text: `[登入系統] ${playerName} (${email}) 已登入，目前權限：${roleLabel}。`
+      }, 'general');
+      setLastCmd(`已登入：${email}`);
+      showToast(`歡迎 ${playerName}！權限：${roleLabel}`);
+    }
+
+    function showToast(msg) {
+      toastNotice.textContent = msg;
+      toastNotice.classList.remove('hidden');
+      clearTimeout(toastNotice._timer);
+      toastNotice._timer = setTimeout(() => toastNotice.classList.add('hidden'), 2600);
+    }
+
+    function showTooltip(event, item, forceCenter = false) {
+      const statsHtml = (item.stats || []).map(s => `<div>${s}</div>`).join('');
+      const dmgHtml = item.damage ? `<div class="flex justify-between text-white mt-1"><span>${item.damage}</span><span>${item.speed}</span></div>` : '';
+      itemTooltip.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="font-bold text-sm" style="color: ${item.color};">${item.name}</div>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 shrink-0">${item.quality}</span>
+        </div>
+        <div class="text-[#ffd100] text-[11px] mt-0.5">${item.ilvl}</div>
+        <div class="text-white mt-0.5">${item.binding}</div>
+        <div class="flex justify-between text-white mt-0.5"><span>${item.slot}</span><span>${item.type}</span></div>
+        ${dmgHtml}
+        <div class="mt-1.5 space-y-0.5 text-white">${statsHtml}</div>
+        ${item.equip ? `<div class="mt-1.5 text-[#1eff00]">${item.equip}</div>` : ''}
+        ${item.flavor ? `<div class="mt-1.5 text-[#ffd100] italic">${item.flavor}</div>` : ''}
+      `;
+      itemTooltip.classList.remove('hidden');
+      if (forceCenter || !event) {
+        itemTooltip.style.left = '50%';
+        itemTooltip.style.top = '18%';
+        itemTooltip.style.transform = 'translateX(-50%)';
+      } else {
+        itemTooltip.style.transform = 'none';
+        positionTooltip(event);
+      }
+    }
+
+    function positionTooltip(event) {
+      const rect = itemTooltip.getBoundingClientRect();
+      let left = event.clientX + 16;
+      let top = event.clientY - rect.height - 10;
+      if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
+      if (top < 10) top = event.clientY + 16;
+      itemTooltip.style.left = `${left}px`;
+      itemTooltip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      itemTooltip.classList.add('hidden');
+    }
+
+    function createItemLinkElement(itemKey) {
+      const item = ITEMS_DB[itemKey];
+      if (!item) return null;
+      const span = document.createElement('span');
+      span.className = 'item-link font-medium';
+      span.style.color = item.color;
+      span.textContent = `[${item.name}]`;
+      span.addEventListener('mouseenter', (e) => showTooltip(e, item));
+      span.addEventListener('mousemove', (e) => positionTooltip(e));
+      span.addEventListener('mouseleave', hideTooltip);
+      span.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showTooltip(e, item);
+      });
+      return span;
+    }
+
+    // =========================================================================
+    // 5. Render Messages & Guaranteed Scrolling
+    // =========================================================================
+    function renderMessages() {
+      chatMessagesEl.innerHTML = '';
+      const filtered = chatMessages.filter(m => m.tabs.includes(activeTab));
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-slate-300 italic text-center py-8';
+        empty.textContent = `目前「${TAB_NAMES[activeTab]}」分頁沒有訊息。輸入訊息或點擊右側按鈕即可測試！`;
+        chatMessagesEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(msg => {
+        const line = document.createElement('div');
+        line.className = 'break-words';
+        line.style.color = CHANNEL_COLORS[msg.channel] || '#FFFFFF';
+
+        if (showTimestamps) {
+          const ts = document.createElement('span');
+          ts.className = 'text-slate-400 mr-1.5 text-[0.9em]';
+          ts.textContent = `[${msg.time}]`;
+          line.appendChild(ts);
+        }
+
+        const pColor = useClassColors && CLASS_META[msg.classKey]
+          ? CLASS_META[msg.classKey].color
+          : (CHANNEL_COLORS[msg.channel] || '#FFFFFF');
+
+        const badge = (mode==='demo' && msg.player && managersSet.has(msg.player)) ? '👑 ' : '';
+        if (msg.cloudId && msg.authorUid) line.title='Firebase UID: '+msg.authorUid;
+
+        if (msg.channel === 'say' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}]`;
+          line.appendChild(pName);
+          line.appendChild(document.createTextNode(' 說：'));
+        } else if (msg.channel === 'yell' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}]`;
+          line.appendChild(pName);
+          line.appendChild(document.createTextNode(' 大喊：'));
+        } else if (msg.channel === 'emote' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `${badge}${msg.player} `;
+          line.appendChild(pName);
+        } else if (msg.channel === 'loot' && msg.player) {
+          const pName = document.createElement('span');
+          pName.style.color = pColor;
+          pName.textContent = `[${badge}${msg.player}] `;
+          line.appendChild(pName);
+        } else if (msg.channel === 'combat') {
+          line.appendChild(document.createTextNode('[戰鬥] '));
+        } else if (msg.channel !== 'system') {
+          line.appendChild(document.createTextNode(`${CHANNEL_LABELS[msg.channel] || ''} `));
+          if (msg.player) {
+            const pName = document.createElement('span');
+            pName.style.color = pColor;
+            pName.textContent = `[${badge}${msg.player}]`;
+            line.appendChild(pName);
+            line.appendChild(document.createTextNode('：'));
+          }
+        }
+
+        line.appendChild(document.createTextNode(msg.text || ''));
+        if(msg.cloudPending)line.appendChild(document.createTextNode(' [儲存中…]'));
+        if (msg.itemLink) {
+          const linkEl = createItemLinkElement(msg.itemLink);
+          if (linkEl) line.appendChild(linkEl);
+        }
+        if (msg.afterText) {
+          line.appendChild(document.createTextNode(msg.afterText));
+        }
+
+        chatMessagesEl.appendChild(line);
+      });
+
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function addMessage(msgObj, ensureVisibleTab = null) {
+      if(mode==='cloud'){
+        if(msgObj.cloudKind){
+          sendCloudMessage(msgObj,msgObj.cloudKind);
+          if(ensureVisibleTab)switchTab(ensureVisibleTab);
+          return;
+        }
+        if(msgObj.player&&['say','yell','guild','party','trade','emote','admin'].includes(msgObj.channel)){
+          sendCloudMessage(msgObj);
+          if(ensureVisibleTab)switchTab(ensureVisibleTab);
+          return;
+        }
+        localMessages.push({time:getCurrentTime(),sortTime:Date.now(),...msgObj});refreshCloudMessages();
+      }else chatMessages.push({ time: getCurrentTime(), ...msgObj });
+      if (ensureVisibleTab && !msgObj.tabs.includes(activeTab)) {
+        switchTab(ensureVisibleTab);
+      } else {
+        renderMessages();
+      }
+    }
+
+    function switchTab(tabKey) {
+      if(mode==='cloud'&&tabKey==='admin'&&!isAdminUser()){showToast('管理員房間僅限已驗證的指定 Admin');return;}
+      activeTab = tabKey;
+      document.querySelectorAll('#chatTabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabKey);
+      });
+      statusTab.textContent = TAB_NAMES[tabKey] || tabKey;
+      renderMessages();
+    }
+
+    function updateChannelBadge() {
+      const map = {
+        say: { badge: '說：', status: '說 (/s)' },
+        yell: { badge: '大喊：', status: '大喊 (/y)' },
+        guild: { badge: '公會：', status: '公會 (/g)' },
+        party: { badge: '隊伍：', status: '隊伍 (/p)' },
+        trade: { badge: '交易：', status: '交易 (/2)' }
+      };
+      channelBadge.textContent = map[activeChannel].badge;
+      channelBadge.style.color = CHANNEL_COLORS[activeChannel];
+      statusChannel.textContent = map[activeChannel].status;
+      statusChannel.style.color = CHANNEL_COLORS[activeChannel];
+    }
+
+    // =========================================================================
+    // 6. Manager Limit (/w) & Room of Admin Logic
+    // =========================================================================
+    function logAdminAudit(text) {
+      addMessage({ channel: 'system', tabs: ['admin'], text: `[稽核紀錄] ${text}`, ...(mode==='cloud'&&isAdminUser()?{cloudKind:'audit'}:{}) });
+    }
+
+    function updateManagerBadge() {
+      if (isAdminUser(currentUserEmail) || isManagerUser(playerName, currentUserEmail)) {
+        mgrLimitBadge.textContent = `${isAdminUser(currentUserEmail) ? '👑 Admin' : '🛡 管理者'} (${playerName}) 免限制`;
+        mgrLimitBadge.style.color = '#FFD100';
+      } else if (managerState.mutedPlayers.has(mode==='cloud'?currentUserEmail:playerName)) {
+        mgrLimitBadge.textContent = `狀態：已靜音 (${playerName})`;
+        mgrLimitBadge.style.color = '#FF4040';
+      } else if (managerState.globalLimit !== null) {
+        const rem = Math.max(0, managerState.globalLimit - managerState.globalSent);
+        mgrLimitBadge.textContent = `剩餘額度：${rem}/${managerState.globalLimit}`;
+        mgrLimitBadge.style.color = rem === 0 ? '#FF4040' : '#FFD100';
+      } else {
+        mgrLimitBadge.textContent = '額度：無限制';
+        mgrLimitBadge.style.color = '#FF80FF';
+      }
+      updateAccountHeaderUI();
+    }
+
+    function updateRoomStatusBadges() {
+      roomLockBadge.textContent = roomLocked ? '🔒 已鎖定' : '🔓 已開放';
+      roomLockBadge.className = roomLocked
+        ? 'text-[10px] px-1.5 py-0.5 rounded bg-red-950/90 border border-red-500/60 text-red-300'
+        : 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/55 text-emerald-300';
+
+      slowModeBadge.textContent = slowMode ? '慢速: 開 (3s)' : '慢速: 關';
+      slowModeBadge.className = slowMode
+        ? 'text-[10px] px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/60 text-sky-300'
+        : 'text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-500/45 text-slate-300';
+    }
+
+    function renderSpeakerSelect() {
+      const names = new Set(SPEAKER_PRESETS.map(p => p.name));
+      managersSet.forEach(m => names.add(m));
+      const prev = playerName;
+      activeSpeakerSelect.innerHTML = '';
+      names.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = managersSet.has(name) ? `👑 ${name} (管理者)` : `👤 ${name} (一般玩家)`;
+        activeSpeakerSelect.appendChild(opt);
+      });
+      if (names.has(prev)) activeSpeakerSelect.value = prev;
+    }
+
+    function renderManagersUI() {
+      managersListContainer.innerHTML = '';
+      if (managersSet.size === 0) {
+        managersListContainer.innerHTML = '<span class="text-slate-400">目前無指派管理者</span>';
+      } else {
+        managersSet.forEach(name => {
+          const pill = document.createElement('span');
+          pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/70 border border-amber-500/50 text-amber-200';
+          pill.textContent='👑 '+name+' ';
+          const remove=document.createElement('button');remove.dataset.rmMgr=name;remove.className='text-red-300 hover:text-red-100 ml-1 cursor-pointer';remove.title='移除管理者';remove.textContent='✕';pill.appendChild(remove);
+          managersListContainer.appendChild(pill);
+        });
+        managersListContainer.querySelectorAll('button[data-rm-mgr]').forEach(btn => {
+          btn.addEventListener('click', () => removeManager(btn.dataset.rmMgr));
+        });
+      }
+      renderSpeakerSelect();
+      updateManagerBadge();
+    }
+
+    function addManager(target) {
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: '[權限不足] 僅限 Admin (linkeiko59@gmail.com) 可新增管理者。'
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      const clean = (target || '').trim();
+      if (!clean) return;
+      if(mode==='cloud'){
+        const email=clean.toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast('正式 Manager 須輸入完整 Email');return;}
+        if(!roomReady)return showToast('雲端設定尚未載入');
+        cloud.setDoc(cloudRoomRef(),{managers:cloud.arrayUnion(email)},{merge:true}).then(()=>showToast('Manager 已同步')).catch(e=>cloudFail('新增 Manager',e));return;
+      }
+      const normalized = clean.includes('@') ? clean.toLowerCase() : clean;
+      if (managersSet.has(normalized)) {
+        showToast(`[${normalized}] 已經是管理者`);
+        return;
+      }
+      managersSet.add(normalized);
+      managerState.mutedPlayers.delete(normalized);
+      renderManagersUI();
+      renderMessages();
+      logAdminAudit(`${playerName} (${currentUserEmail}) 已將 [${normalized}] 新增為管理者 (Add Toward Managers)。`);
+      addMessage({
+        channel: 'system',
+        tabs: ['general', 'admin'],
+        text: `[管理員房間] 👑 玩家/信箱 [${normalized}] 已被指派為管理者，享有免除發言限制與管理權限。`
+      }, activeTab === 'admin' ? 'admin' : 'general');
+      showToast(`已新增管理者：${normalized}`);
+    }
+
+    function removeManager(target) {
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: '[權限不足] 僅限 Admin (linkeiko59@gmail.com) 可移除管理者。'
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      const clean = (target || '').trim();
+      if (!managersSet.has(clean)) return;
+      if (clean.toLowerCase() === ADMIN_EMAIL) {
+        showToast('無法移除指定最高管理員 linkeiko59@gmail.com');
+        return;
+      }
+      if(mode==='cloud'){cloud.setDoc(cloudRoomRef(),{managers:cloud.arrayRemove(clean)},{merge:true}).then(()=>showToast('Manager 已移除')).catch(e=>cloudFail('移除 Manager',e));return;}
+      managersSet.delete(clean);
+      renderManagersUI();
+      renderMessages();
+      logAdminAudit(`${playerName} (${currentUserEmail}) 已移除 [${clean}] 的管理者權限。`);
+      showToast(`已移除管理者：${clean}`);
+    }
+
+    function checkManagerLimit(sender) {
+      if (isAdminUser(currentUserEmail) || isManagerUser(sender, currentUserEmail)) return true;
+
+      if (roomLocked) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: '[管理員房間] 發送失敗：聊天室目前已被鎖定，僅限 👑 管理者發言。'
+        }, 'general');
+        showToast('聊天室目前鎖定中！');
+        return false;
+      }
+      if (slowMode) {
+        const now = Date.now();
+        const prev = lastSpeakTime[sender] || 0;
+        if (now - prev < 3000) {
+          const wait = Math.ceil((3000 - (now - prev)) / 1000);
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'guild', 'party', 'admin'],
+            text: `[慢速模式] 發送過快！請等待 ${wait} 秒後再發言。`
+          });
+          showToast(`慢速模式：請等待 ${wait} 秒`);
+          return false;
+        }
+        lastSpeakTime[sender] = now;
+      }
+      if (managerState.mutedPlayers.has(mode==='cloud'?currentUserEmail:sender)||managerState.mutedPlayers.has(sender)) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：玩家 [${sender}] 目前已靜音。請輸入 /w unmute ${sender} 或 /w reset 解除。`
+        });
+        showToast(`[管理者限制] ${sender} 已被靜音`);
+        return false;
+      }
+      if (managerState.globalLimit !== null && managerState.globalSent >= managerState.globalLimit) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：已達全域發言上限（${managerState.globalSent}/${managerState.globalLimit}）。`
+        });
+        showToast('[管理者限制] 已達全域上限！');
+        return false;
+      }
+      const pLimit = managerState.playerLimits[sender];
+      const pSent = managerState.playerSent[sender] || 0;
+      if (pLimit !== undefined && pSent >= pLimit) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'guild', 'party', 'admin'],
+          text: `[管理者限制] 發送失敗：玩家 [${sender}] 已達個人上限（${pSent}/${pLimit}）。`
+        });
+        showToast(`[管理者限制] ${sender} 已達個人上限！`);
+        return false;
+      }
+      return true;
+    }
+
+    function recordMessageSent(sender) {
+      managerState.globalSent += 1;
+      managerState.playerSent[sender] = (managerState.playerSent[sender] || 0) + 1;
+      updateManagerBadge();
+    }
+
+    // =========================================================================
+    // 7. Command Execution Engine
+    // =========================================================================
+    function executeInput(raw) {
+      const text = (raw || '').trim();
+      if (!text) return;
+      if(mode==='cloud'&&text.length>MAX_TEXT){showToast('訊息最多 2000 字元');return;}
+      setLastCmd(text);
+
+      if (text.startsWith('/')) {
+        const parts = text.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const rest = parts.slice(1).join(' ');
+
+        if (cmd === '/clear') {
+          if(mode==='cloud'){chatMessages.filter(m=>m.tabs.includes(activeTab)&&m.cloudId).forEach(m=>hiddenCloud.add(m.cloudId));localMessages=localMessages.filter(m=>!m.tabs.includes(activeTab));refreshCloudMessages();showToast('已清除本機顯示，雲端紀錄仍保留');return;}
+          chatMessages = chatMessages.filter(m => !m.tabs.includes(activeTab));
+          renderMessages();
+          showToast(`已清空「${TAB_NAMES[activeTab]}」分頁訊息`);
+          return;
+        }
+        if (cmd === '/roll') {
+          const max = Math.max(2, parseInt(parts[1], 10) || 100);
+          const rolled = Math.floor(Math.random() * max) + 1;
+          addMessage({ channel: 'system', tabs: ['general', 'party', 'guild'], text: `${playerName} 擲出了 ${rolled}（1-${max}）。`, ...(mode==='cloud'?{cloudKind:'roll'}:{}) }, 'general');
+          return;
+        }
+        if (cmd === '/help') {
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'guild', 'party', 'admin'],
+            text: '可用指令：/s, /y, /g, /p, /2, /roll [上限], /emote, /w status|limit|mute|unmute|add|reset, /admin announce <訊息> | add <玩家> | lock | unlock | slow, /clear, /help'
+          });
+          return;
+        }
+        if (cmd === '/admin') {
+          if (!canRunAdminActions()) {
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[權限不足] /admin 指令僅限指定管理員 (${ADMIN_EMAIL}) 使用。`
+            }, 'general');
+            showToast('權限不足：僅限 Admin');
+            return;
+          }
+          const sub = (parts[1] || 'list').toLowerCase();
+          const arg = parts.slice(2).join(' ');
+          if (sub === 'announce') {
+            const msg = arg || '艾澤拉斯伺服器將於 15 分鐘後進行例行維護！';
+            addMessage({ channel: 'raid', tabs: ['general', 'guild', 'party', 'admin'], text: `[伺服器公告] ${msg}`, ...(mode==='cloud'?{cloudKind:'announcement'}:{}) }, 'general');
+            logAdminAudit(`${playerName} 發布公告：「${msg}」`);
+            showToast('已發布伺服器全頻公告');
+            return;
+          }
+          if (sub === 'add') {
+            addManager(parts[2] || '');
+            return;
+          }
+          if (sub === 'lock') {
+            if(mode==='cloud'){updateCloudRoom({roomLocked:true}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            roomLocked = true;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} 鎖定了聊天室。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理員房間] 聊天室已鎖定，僅限 👑 管理者發言。' });
+            return;
+          }
+          if (sub === 'unlock') {
+            if(mode==='cloud'){updateCloudRoom({roomLocked:false}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            roomLocked = false;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} 解鎖了聊天室。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理員房間] 聊天室已解鎖，恢復全員發言。' });
+            return;
+          }
+          if (sub === 'slow') {
+            if(mode==='cloud'){updateCloudRoom({slowMode:!slowMode}).then(()=>showToast('雲端房間設定已同步')).catch(e=>cloudFail('管理設定',e));return;}
+            slowMode = !slowMode;
+            updateRoomStatusBadges();
+            logAdminAudit(`${playerName} ${slowMode ? '開啟' : '關閉'}了慢速模式 (3秒)。`);
+            return;
+          }
+          addMessage({
+            channel: 'system',
+            tabs: ['general', 'admin'],
+            text: `[管理員房間] 目前管理者：${Array.from(managersSet).join('、') || '無'}`
+          });
+          return;
+        }
+        if (cmd === '/w') {
+          const sub = (parts[1] || 'status').toLowerCase();
+          if (sub !== 'status' && !canRunModerationActions()) {
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[權限不足] /w ${sub} 指令僅限 Admin (${ADMIN_EMAIL}) 或 Manager 使用。`
+            }, 'general');
+            showToast('權限不足：僅限管理者');
+            return;
+          }
+          if (sub === 'add') {
+            addManager(parts[2] || '');
+            return;
+          }
+          if (sub === 'status') {
+            const gText = managerState.globalLimit === null
+              ? '無限制'
+              : `${managerState.globalSent}/${managerState.globalLimit}`;
+            const muteList = Array.from(managerState.mutedPlayers);
+            addMessage({
+              channel: 'system',
+              tabs: ['general', 'admin'],
+              text: `[管理者限制] 全域額度：${gText} | 靜音名單：${muteList.length ? muteList.join('、') : '無'} | 管理者：${Array.from(managersSet).join('、')}`
+            });
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'reset') {
+            if(mode==='cloud')updateCloudRoom({mutedEmails:[]}).catch(e=>cloudFail('解除雲端靜音',e));
+            managerState.globalLimit = null;
+            managerState.globalSent = 0;
+            managerState.playerLimits = {};
+            managerState.playerSent = {};
+            managerState.mutedPlayers.clear();
+            logAdminAudit(`${playerName} 重置了所有 /w 管理者限制。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: '[管理者限制] 已重置所有發言限制、配額與靜音名單。' });
+            showToast('管理者限制已全部重置');
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'limit') {
+            if (parts[2] && parts[3] !== undefined && !isNaN(parseInt(parts[3], 10))) {
+              const max = Math.max(0, parseInt(parts[3], 10));
+              managerState.playerLimits[parts[2]] = max;
+              managerState.playerSent[parts[2]] = 0;
+              logAdminAudit(`${playerName} 設定 [${parts[2]}] 上限為 ${max} 則。`);
+              addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已設定 [${parts[2]}] 個人發言上限為 ${max} 則。` });
+              updateManagerBadge();
+              return;
+            }
+            if (parts[2] && !isNaN(parseInt(parts[2], 10))) {
+              const max = Math.max(0, parseInt(parts[2], 10));
+              managerState.globalLimit = max;
+              managerState.globalSent = 0;
+              logAdminAudit(`${playerName} 設定全域發言上限為 ${max} 則。`);
+              addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已設定全域發言上限為 ${max} 則。` });
+              updateManagerBadge();
+              return;
+            }
+            addMessage({ channel: 'system', tabs: ['general'], text: '[管理者限制] 請輸入 /w limit <數量> 或 /w limit <玩家> <數量>' });
+            return;
+          }
+          if (sub === 'mute') {
+            const target = parts[2] || playerName;
+            if(mode==='cloud'){const email=target.toLowerCase();if(!email.includes('@'))return showToast('正式靜音須指定 Email');updateCloudRoom({mutedEmails:cloud.arrayUnion(email)}).then(()=>showToast('雲端靜音設定已同步')).catch(e=>cloudFail('靜音設定',e));return;}
+            managerState.mutedPlayers.add(target);
+            logAdminAudit(`${playerName} 靜音了 [${target}]。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已靜音玩家 [${target}]。` });
+            updateManagerBadge();
+            return;
+          }
+          if (sub === 'unmute') {
+            const target = parts[2] || playerName;
+            if(mode==='cloud'){const email=target.toLowerCase();if(!email.includes('@'))return showToast('正式靜音須指定 Email');updateCloudRoom({mutedEmails:cloud.arrayRemove(email)}).then(()=>showToast('雲端靜音設定已同步')).catch(e=>cloudFail('靜音設定',e));return;}
+            managerState.mutedPlayers.delete(target);
+            logAdminAudit(`${playerName} 解除 [${target}] 靜音。`);
+            addMessage({ channel: 'system', tabs: ['general', 'admin'], text: `[管理者限制] 已解除 [${target}] 靜音。` });
+            updateManagerBadge();
+            return;
+          }
+          addMessage({ channel: 'system', tabs: ['general'], text: '[管理者限制] 子指令：status | limit | mute | unmute | add | reset' });
+          return;
+        }
+        if (cmd === '/emote' || cmd === '/e') {
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'emote', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/g' || cmd === '/guild') {
+          activeChannel = 'guild'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'guild', tabs: ['general', 'guild'], player: playerName, classKey: playerClass, text: rest }, 'guild');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/p' || cmd === '/party') {
+          activeChannel = 'party'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'party', tabs: ['general', 'party'], player: playerName, classKey: playerClass, text: rest }, 'party');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/s' || cmd === '/say') {
+          activeChannel = 'say'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'say', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/y' || cmd === '/yell') {
+          activeChannel = 'yell'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'yell', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+        if (cmd === '/2' || cmd === '/trade') {
+          activeChannel = 'trade'; updateChannelBadge();
+          if (rest && checkManagerLimit(playerName)) {
+            addMessage({ channel: 'trade', tabs: ['general'], player: playerName, classKey: playerClass, text: rest }, 'general');
+            recordMessageSent(playerName);
+          }
+          return;
+        }
+      }
+
+      // Regular message (e.g. "hi"): ALWAYS visible by switching to general if filtered out
+      if(mode==='cloud'&&activeTab==='admin'){
+        if(!isAdminUser())return showToast('權限不足');
+        addMessage({channel:'admin',tabs:['admin'],player:playerName,classKey:playerClass,text},'admin');return;
+      }
+      if (!checkManagerLimit(playerName)) return;
+      const targetTabs = ['general'];
+      if (activeChannel === 'guild') targetTabs.push('guild');
+      if (activeChannel === 'party') targetTabs.push('party');
+
+      addMessage({
+        channel: activeChannel,
+        tabs: targetTabs,
+        player: playerName,
+        classKey: playerClass,
+        text
+      }, targetTabs.includes(activeTab) ? null : 'general');
+      recordMessageSent(playerName);
+    }
+
+    function runAutoDemo() {
+      if(mode==='cloud'){showToast('請切換至本機測試模式執行自動展示，避免寫入正式聊天');return;}
+      switchTab('general');
+      showToast('正在自動展示所有功能...');
+      setLastCmd('自動展示模擬 (進行中)');
+      const steps = [
+        () => executeInput('/g 大家準備好了嗎？馬上開團！'),
+        () => executeInput('/p 坦克就位，補師滿魔。'),
+        () => executeInput('/roll 100'),
+        () => executeInput('/w status'),
+        () => executeInput('/admin announce 冰冠城塞團本即將開放！'),
+        () => addMessage({ channel: 'loot', tabs: ['general', 'combat'], player: '薩爾', classKey: 'shaman', text: '獲得了戰利品：', itemLink: 'warglaive' }, 'general'),
+        () => {
+          showTooltip(null, ITEMS_DB.thunderfury, true);
+          setLastCmd('自動展示完成');
+          showToast('展示完成！點擊畫面任意處可關閉提示框');
+        }
+      ];
+      steps.forEach((fn, idx) => demoTimers.push(setTimeout(()=>{if(mode==='demo')fn();}, idx * 600)));
+    }
+
+    // =========================================================================
+    // 8. Event Listeners
+    // =========================================================================
+    loginSubmitBtn.addEventListener('click',()=>cloudLogin());
+    [loginEmailInput,loginNameInput,passwordInput].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')cloudLogin();}));
+    document.getElementById('googleCloudLogin').onclick=()=>cloudLogin('google');
+    document.getElementById('registerCloud').onclick=()=>cloudLogin('register');
+    document.getElementById('resetCloudPassword').onclick=()=>cloudLogin('reset');
+    quickLoginAdminBtn.addEventListener('click', () => {
+      loginEmailInput.value = ADMIN_EMAIL;
+      loginNameInput.value = '艾澤拉斯管理員';
+      performLogin(ADMIN_EMAIL, '艾澤拉斯管理員');
+    });
+    quickLoginPlayerBtn.addEventListener('click', () => {
+      loginEmailInput.value = 'player@azeroth.com';
+      loginNameInput.value = '珍娜';
+      performLogin('player@azeroth.com', '珍娜');
+    });
+    switchAccountBtn.addEventListener('click', async () => {
+      if(busyLogin)return;
+      if(mode==='cloud'&&cloudPending&&!confirm('有訊息正在儲存，仍要登出？'))return;
+      demoTimers.forEach(clearTimeout);demoTimers=[];
+      stopCloud();mode='none';if(cloud?.auth.currentUser)try{await cloud.signOut(cloud.auth);}catch(e){console.error(e);}
+      chatMessages=[];renderMessages();setCloudStatus('尚未登入');
+      loginEmailInput.value = currentUserEmail;
+      loginNameInput.value = playerName; currentUserEmail='';updateAccountHeaderUI();
+      loginErrorMsg.classList.add('hidden');
+      loginModal.classList.remove('hidden');
+      setTimeout(() => loginEmailInput.focus(), 50);
+    });
+
+    sendBtn.addEventListener('click', () => {
+      executeInput(chatInput.value);
+      if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
+      chatInput.focus();
+    });
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        executeInput(chatInput.value);
+        if(mode!=='cloud'||(cloudReady&&roomReady))chatInput.value = '';
+      }
+    });
+
+    document.querySelectorAll('#chatTabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.quick-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.qtab));
+    });
+    document.querySelectorAll('.quick-cmd').forEach(btn => {
+      btn.addEventListener('click', () => executeInput(btn.dataset.cmd));
+    });
+    document.querySelectorAll('.quick-item').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = ITEMS_DB[btn.dataset.item];
+        if (item) showTooltip(null, item, true);
+      });
+    });
+
+    document.getElementById('btnRunAutoDemo').addEventListener('click', runAutoDemo);
+    document.getElementById('headerAutoDemoBtn').addEventListener('click', runAutoDemo);
+
+    document.getElementById('btnGenCombat').addEventListener('click', () => {
+      if(mode==='cloud')return showToast('戰鬥模擬請在本機測試模式使用');
+      const dmg = Math.floor(Math.random() * 1800) + 900;
+      addMessage({ channel: 'combat', tabs: ['combat'], text: `你的「審判」對 拉格納羅斯 造成 ${dmg.toLocaleString()} 點神聖傷害 (致命一擊)。` }, 'combat');
+      setLastCmd('產生戰鬥記錄');
+    });
+
+    document.getElementById('btnTestLimitAlert').addEventListener('click', () => {
+      if(mode==='cloud')return showToast('此模擬功能請在本機測試模式使用');
+      managerState.globalLimit = 1;
+      managerState.globalSent = 1;
+      playerName = '珍娜';
+      playerClass = 'mage';
+      managersSet.delete('珍娜');
+      renderManagersUI();
+      executeInput('測試超過管理者上限的訊息');
+    });
+
+    activeSpeakerSelect.addEventListener('change', (e) => {
+      if(mode==='cloud')return;
+      const name = e.target.value;
+      playerName = name;
+      const found = SPEAKER_PRESETS.find(p => p.name === name);
+      playerClass = found ? found.classKey : 'paladin';
+      updateManagerBadge();
+      showToast(`已切換發言者為：${managersSet.has(name) ? '👑 ' : ''}${name}`);
+    });
+
+    document.getElementById('btnToggleLock').addEventListener('click', () => {
+      executeInput(roomLocked ? '/admin unlock' : '/admin lock');
+    });
+    document.getElementById('btnToggleSlow').addEventListener('click', () => {
+      executeInput('/admin slow');
+    });
+    document.getElementById('btnAdminAnnounce').addEventListener('click', () => {
+      const msg = announceInput.value.trim() || '冰冠城塞團隊副本將於 10 分鐘後開始集合！';
+      executeInput(`/admin announce ${msg}`);
+      announceInput.value = '';
+    });
+    document.getElementById('btnAdminClearAll').addEventListener('click', () => {
+      if (!canRunAdminActions()) {
+        addMessage({
+          channel: 'system',
+          tabs: ['general', 'admin'],
+          text: `[權限不足] 清空所有紀錄僅限指定管理員 (${ADMIN_EMAIL}) 操作。`
+        }, 'general');
+        showToast('權限不足：僅限 Admin');
+        return;
+      }
+      if(mode==='cloud'){clearCloudHistory();return;}
+      chatMessages = [];
+      logAdminAudit(`${playerName} (${currentUserEmail}) 清空了所有聊天紀錄。`);
+      renderMessages();
+      showToast('已清空所有聊天紀錄');
+    });
+    document.getElementById('btnAddManager').addEventListener('click', () => {
+      const target = newManagerInput.value.trim();
+      if (!target) {
+        showToast('請先輸入玩家名稱');
+        return;
+      }
+      addManager(target);
+      newManagerInput.value = '';
+    });
+    newManagerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btnAddManager').click();
+    });
+
+    document.getElementById('panelResetBtn').addEventListener('click', () => {
+      if(mode==='cloud'){hiddenCloud.clear();localMessages=[];managerState.globalLimit=null;managerState.globalSent=0;managerState.playerLimits={};managerState.playerSent={};activeChannel='say';updateChannelBadge();updateManagerBadge();switchTab('general');refreshCloudMessages();showToast('已重置本機顯示與發言計數，不清除 Firebase');return;}
+      chatMessages = createInitialMessages();
+      managersSet = new Set(['瓦里安', '艾澤拉斯勇者']);
+      roomLocked = false;
+      slowMode = false;
+      managerState = { globalLimit: null, globalSent: 0, playerLimits: {}, playerSent: {}, mutedPlayers: new Set() };
+      playerName = '艾澤拉斯勇者';
+      playerClass = 'paladin';
+      activeChannel = 'say';
+      updateChannelBadge();
+      updateRoomStatusBadges();
+      renderManagersUI();
+      switchTab('general');
+      setLastCmd('已重置所有訊息與設定');
+      showToast('已恢復預設狀態');
+    });
+
+    // Menus
+    channelBadge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      channelMenu.classList.toggle('hidden');
+      emoteMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+    });
+    channelMenu.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeChannel = btn.dataset.ch;
+        updateChannelBadge();
+        channelMenu.classList.add('hidden');
+        chatInput.focus();
+      });
+    });
+
+    document.getElementById('btnEmotePicker').addEventListener('click', (e) => {
+      e.stopPropagation();
+      emoteMenu.classList.toggle('hidden');
+      channelMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+    });
+    emoteMenu.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        executeInput(`/emote ${btn.dataset.emote}`);
+        emoteMenu.classList.add('hidden');
+      });
+    });
+
+    settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsMenu.classList.toggle('hidden');
+      channelMenu.classList.add('hidden');
+      emoteMenu.classList.add('hidden');
+    });
+    settingsMenu.addEventListener('click', (e) => e.stopPropagation());
+
+    document.getElementById('opacitySliderTop').addEventListener('input', (e) => {
+      const val = e.target.value;
+      document.getElementById('opacityValTop').textContent = `${val}%`;
+      statusOpacity.textContent = `${val}%`;
+      chatMessagesEl.style.backgroundColor = `rgba(0, 0, 0, ${val / 100})`;
+    });
+    document.getElementById('fontSliderTop').addEventListener('input', (e) => {
+      const val = e.target.value;
+      document.getElementById('fontValTop').textContent = `${val}px`;
+      statusFont.textContent = `${val}px`;
+      chatMessagesEl.style.fontSize = `${val}px`;
+    });
+    document.getElementById('tsToggleTop').addEventListener('change', (e) => {
+      showTimestamps = e.target.checked;
+      renderMessages();
+    });
+    document.getElementById('ccToggleTop').addEventListener('change', (e) => {
+      useClassColors = e.target.checked;
+      renderMessages();
+    });
+
+    // Scroll buttons
+    document.getElementById('btnScrollUp').addEventListener('click', () => chatMessagesEl.scrollBy({ top: -120, behavior: 'smooth' }));
+    document.getElementById('btnScrollDown').addEventListener('click', () => chatMessagesEl.scrollBy({ top: 120, behavior: 'smooth' }));
+    document.getElementById('btnScrollBottom').addEventListener('click', () => chatMessagesEl.scrollTo({ top: chatMessagesEl.scrollHeight, behavior: 'smooth' }));
+    document.getElementById('btnQuickRoll').addEventListener('click', () => executeInput('/roll 100'));
+    document.getElementById('btnSocial').addEventListener('click', () => showToast('好友與公會名單（本機示範，非即時在線資料）'));
+
+    document.addEventListener('click', () => {
+      channelMenu.classList.add('hidden');
+      emoteMenu.classList.add('hidden');
+      settingsMenu.classList.add('hidden');
+      hideTooltip();
+    });
+
+    // Immediate Initial Render
+    updateChannelBadge();
+    updateRoomStatusBadges();
+    updateAccountHeaderUI();
+    renderManagersUI();
+    renderMessages();
+    setTimeout(() => loginEmailInput.focus(), 50);
+  </script>
+</body>
+</html>
